@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 import getpass, hashlib, os, random, re, secrets, shutil, sqlite3, subprocess, sys, time
 from collections import defaultdict
 from datetime import datetime, timedelta, date
@@ -11,11 +12,11 @@ for _s in (sys.stdout, sys.stderr):
 DB = os.environ.get("SADARLAYAR_DB", os.path.expanduser("~/.sadarlayar.db"))
 CATS = ["edukasi", "produktif", "sosial", "hiburan", "game", "lainnya"]
 APPS = {"edukasi": ["Ruangguru", "Duolingo", "Khan Academy", "Quipper"],
-        "hiburan": ["YouTube", "Netflix", "TikTok", "Spotify"], "sosial": ["WhatsApp", "Instagram", "Discord"],
+        "hiburan": ["YouTube", "Netflix", "TikTok"], "sosial": ["WhatsApp", "Instagram", "Discord"],
         "game": ["Roblox", "Mobile Legends", "Minecraft", "Free Fire"],
         "produktif": ["Google Docs", "Canva", "Calculator"]}
 ACTIVITIES = {"membaca buku": 0.5, "olahraga": 0.5, "membantu pekerjaan rumah": 0.5,
-              "belajar / PR": 0.3, "kegiatan kreatif": 0.4, "meditasi": 0.4}
+              "belajar / PR": 0.3, "kegiatan kreatif": 0.4}
 BONUS_CAP, BREAK_AFTER, TOKEN_GAP = 30, 45, 300
 NOTICE = ("TRANSPARANSI: aplikasi ini hanya mencatat NAMA APLIKASI AKTIF + KATEGORI + waktu.\n"
           "Tidak merekam layar, kamera, mikrofon, judul jendela, pesan, atau lokasi. Anak dapat melihat\n"
@@ -293,13 +294,13 @@ def menu_log_activity(db, ch):
 
 def menu_set_limit(db, ch):
     v = ask_int("Batas harian baru (menit): ")
-    if not v or v <= 0: print("Input tidak valid."); return
+    if v is None or not 15 <= v <= 1440: print("Batas harus antara 15 dan 1440 menit."); return
     db.execute("UPDATE child SET daily_limit=?, self_limit=NULL WHERE id=?", (v, ch["id"]))
     audit(db, "orang tua", f"ubah batas {ch['name']} -> {v}m"); print("Batas tersimpan.")
 
 def menu_set_bed(db, ch):
     s = ask("Jam tidur (HH:MM-HH:MM): ")
-    if not re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", s): print("Format salah."); return
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d", s): print("Format salah. Contoh: 21:00-05:30"); return
     a, b = s.split("-"); db.execute("UPDATE child SET bed_start=?, bed_end=? WHERE id=?", (a, b, ch["id"]))
     audit(db, "orang tua", f"ubah jam tidur {ch['name']} {s}"); print("Jam tidur tersimpan.")
 
@@ -398,3 +399,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
