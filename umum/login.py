@@ -1,5 +1,6 @@
 import os
 import time
+import msvcrt
 
 # Lokasi file: anti-candu_project/data/keluarga.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +27,31 @@ def exit_projek():
     print("Terima kasih telah menggunakan sistem Anti-Candu")
     exit()
 
+def input_bintang(prompt):
+    print(prompt, end="", flush=True)
+
+    password = ""
+
+    while True:
+        char = msvcrt.getch()
+
+        # Jika menekan Enter
+        if char in (b'\r', b'\n'):
+            print()
+            break
+
+        # Jika menekan Backspace
+        elif char == b'\x08':
+            if len(password) > 0:
+                password = password[:-1]
+                print('\b \b', end="", flush=True)
+
+        # Jika karakter biasa
+        else:
+            password += char.decode("utf-8")
+            print("*", end="", flush=True)
+
+    return password
 
 def cek_exit(input_user):
     if input_user.lower() == "exit":
@@ -75,7 +101,10 @@ def login():
     username = input("Masukkan nama orang tua: ").strip()
     cek_exit(username)
 
-    pin = input("Masukkan pin: ").strip()
+    pin = input_bintang("Masukkan pin: ").strip()
     cek_exit(pin)
-
-    return cek_akun(username, pin)
+    
+    if cek_akun(username, pin):
+        return username
+    else:
+        return None
