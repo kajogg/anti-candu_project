@@ -3,12 +3,14 @@ from datetime import datetime
 
 from umum.login import clear_terminal
 
+# Lokasi fle: anti-candu_project/data/notifikasi.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_NOTIF = os.path.join(BASE_DIR, "data", "notifikasi.txt")
 
 PEMISAH = "|"
 LEBAR = 58
 
+# Simbol untuk tiap jenis notifikasi
 SIMBOL = {
     "peringatan": "(!)",
     "istirahat": "(~)",
@@ -16,7 +18,10 @@ SIMBOL = {
     "batas": "(P)"
 }
 
+# ------------ Baca dan tulis file --------------
+
 def baca_semua_notif():
+    # Setiap baris diubah menjadi list
     semua = []
 
     if not os.path.exists(FILE_NOTIF):
@@ -39,6 +44,23 @@ def tulis_semua_notif(semua):
     with open(FILE_NOTIF, "w", encoding="utf-8") as file:
         for data in semua:
             file.write(" | ".join(data) + "\n")
+
+def tambah_notifikasi(untuk, pesan, jenis):
+    semua = baca_semua_notif()
+
+    if len(semua) ==0:
+        id_baru=1
+    else:
+        id_baru = int(semua[-1][0]) + 1
+
+    waktu = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    data_baru = [str(id_baru), untuk, pesan, "belum", waktu, jenis]
+
+    with open(FILE_NOTIF, "a", encoding="utf-8") as file:
+        file.write(" | ".join(data_baru) + "\n")
+
+# ------------ Helper tampilan --------------
 
 def garis():
     print("|" + "-" * LEBAR + "|")
@@ -66,6 +88,7 @@ def waktu_lalu(waktu_teks):
     else: 
         return f"{selisih.days} hari lalu"
 
+# ------------ Layar Notifikasi --------------
 
 def tampilkan_notifikasi():
     clear_terminal()
