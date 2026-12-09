@@ -1,17 +1,24 @@
+"""
+Login akun orang tua + utilitas terminal umum (loading, clear, exit).
+
+Login membaca data/keluarga.txt (id|nama_keluarga|email|pin) lewat data_helper.
+Modul ini TIDAK mengimpor register.py (register.py yang mengimpor modul ini).
+"""
 import os
 import time
 
-# Lokasi file: anti-candu_project/data/keluarga.txt
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILE_KELUARGA = os.path.join(BASE_DIR, "data", "keluarga.txt")
+from umum.data_helper import cari_keluarga, ambil_keluarga
+from umum.tampilan import judul
 
-PEMISAH = "|"
+MAKS_PERCOBAAN = 3
 
+
+# ---------- Utilitas terminal ----------
 
 def loading():
     print("\nMemproses", end="")
 
-    for i in range(3):
+    for _ in range(3):
         time.sleep(0.5)
         print(".", end="", flush=True)
 
@@ -47,35 +54,48 @@ def greetings():
     print("|----------------------------------------------------------|\n")
 
 
-def cek_akun(username, pin):
-    if not os.path.exists(FILE_KELUARGA):
-        return False
+# ---------- Verifikasi akun ----------
 
-    with open(FILE_KELUARGA, "r", encoding="utf-8") as file:
-        for baris in file:
-            baris = baris.strip()
-            if not baris:
-                continue
+def cek_akun(kunci, pin):
+    """
+    Cocokkan kunci (id, nama keluarga, atau email) dan PIN.
+    Mengembalikan dict keluarga bila cocok, atau None.
+    """
+    keluarga = cari_keluarga(kunci)
+    if keluarga and keluarga["pin"] == pin:
+        return keluarga
+    return None
 
-            data = baris.split(PEMISAH)
-            if len(data) < 2:
-                continue
 
-            if data[0] == username and data[1] == pin:
-                return True
+def verifikasi_pin(id_keluarga, pin):
+    """True jika pin cocok dengan PIN tersimpan milik id_keluarga."""
+    keluarga = ambil_keluarga(id_keluarga)
+    return bool(keluarga) and keluarga["pin"] == pin
 
-    return False
 
+# ---------- Login ----------
 
 def login():
-    print("|----------------------------------------------------------|")
-    print("|                     Login akun                           |")
-    print("|----------------------------------------------------------|\n")
+    """
+    Minta nama/email/ID dan PIN, maksimal MAKS_PERCOBAAN kali.
+    Mengembalikan (id_keluarga, nama_keluarga) jika berhasil, atau None.
+    """
+    judul("Login akun")
+    print()
 
-    username = input("Masukkan nama orang tua: ").strip()
-    cek_exit(username)
+    for percobaan in range(1, MAKS_PERCOBAAN + 1):
+        kunci = input("Masukkan nama keluarga / email / ID: ").strip()
+        cek_exit(kunci)
 
-    pin = input("Masukkan pin: ").strip()
-    cek_exit(pin)
+        pin = input("Masukkan pin: ").strip()
+        cek_exit(pin)
 
-    return cek_akun(username, pin)
+        keluarga = cek_akun(kunci, pin)
+        if keluarga:
+            return keluarga["id"], keluarga["nama"]
+
+        sisa = MAKS_PERCOBAAN - percobaan
+        if sisa > 0:
+            print(f"\nNama/email atau PIN salah. Sisa percobaan: {sisa}\n")
+
+    return None

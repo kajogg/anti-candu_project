@@ -3,36 +3,22 @@ Beranda & alur orang tua.
 
 Membaca data/anak.txt (id|nama|usia|id_keluarga) dan
 data/penggunaan.txt (id_anak|tanggal|kategori|menit).
-Menu 2 (Anak) dihubungkan ke orangtua.menu_anak.
+Menu 2 (Anak) -> orangtua.menu_anak, Menu 5 (Profil) -> orangtua.menu_profil.
 """
 from datetime import datetime, timedelta
 
 from umum.login import cek_exit, clear_terminal, loading, login
 from umum.register import register
-from umum.data_helper import baca_data, tanggal_hari_ini
+from umum.data_helper import baca_data, tanggal_hari_ini, ambil_keluarga
 from umum.tampilan import (
     LEBAR, baris, garis, garis_tebal, jeda,
     format_durasi, sapaan, progress_bar, grafik_mingguan,
 )
 from orangtua.menu_anak import menu_anak, ambil_anak
+from orangtua.menu_profil import menu_profil, mulai_sesi
 
 BATAS_DEFAULT = 120  # menit/hari bila anak belum punya aturan batas
 HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
-
-
-# ---------- Adaptor login ----------
-
-def resolusi_keluarga(hasil_login):
-    """
-    Ubah hasil login() menjadi (id_keluarga, nama_keluarga).
-    Cocokkan ke keluarga.txt berdasarkan id, nama, atau email.
-    Jika tidak ketemu, pakai nilai aslinya.
-    """
-    kunci = str(hasil_login).strip().lower()
-    for k in baca_data("keluarga.txt"):
-        if kunci in (k[0].lower(), k[1].lower(), k[2].lower()):
-            return k[0], k[1]
-    return str(hasil_login), str(hasil_login)
 
 
 # ---------- Data penggunaan & batas ----------
@@ -167,7 +153,19 @@ def tampilkan_menu():
 
 
 def menu_utama(id_keluarga, nama_keluarga):
+    """
+    Loop menu orang tua. Mengembalikan "logout" bila sesi diakhiri
+    dari menu Profil (kunci Mode Orang Tua / ganti akun).
+    """
     while True:
+        # Nama bisa berubah di keluarga.txt: selalu pakai data terbaru
+        keluarga = ambil_keluarga(id_keluarga)
+        if not keluarga:
+            print("\nData keluarga tidak ditemukan. Silahkan login ulang.")
+            jeda()
+            return "logout"
+        nama_keluarga = keluarga["nama"]
+
         clear_terminal()
         tampilkan_beranda(id_keluarga, nama_keluarga)
         tampilkan_menu()
@@ -179,7 +177,10 @@ def menu_utama(id_keluarga, nama_keluarga):
             continue
         elif pilihan == "2":
             menu_anak(id_keluarga)
-        elif pilihan in ("3", "4", "5"):
+        elif pilihan == "5":
+            if menu_profil(id_keluarga, nama_keluarga) == "logout":
+                return "logout"
+        elif pilihan in ("3", "4"):
             print("\nMenu ini belum tersedia.")
             jeda()
         else:
@@ -201,7 +202,9 @@ def jalankan_orangtua():
         hasil = login()
 
     elif jawaban.lower() == "n":
-        register()
+        if not register():
+            print("Registrasi gagal, silahkan coba lagi")
+            return
 
         loading()
         clear_terminal()
@@ -213,16 +216,20 @@ def jalankan_orangtua():
         print("Pilihan tidak valid!")
         return
 
-    if hasil:
-        id_keluarga, nama_keluarga = resolusi_keluarga(hasil)
-
-        loading()
-        clear_terminal()
-
-        print("Login berhasil!")
-
-        loading()
-        menu_utama(id_keluarga, nama_keluarga)
-
-    else:
+    if not hasil:
         print("Login gagal, silahkan coba lagi")
+        return
+
+    # login() mengembalikan (id_keluarga, nama_keluarga)
+    id_keluarga, nama_keluarga = hasil
+    mulai_sesi(id_keluarga)
+
+    loading()
+    clear_terminal()
+
+    print("Login berhasil!")
+
+    loading()
+    if menu_utama(id_keluarga, nama_keluarga) == "logout":
+        clear_terminal()
+        print("Sesi orang tua berakhir.")
