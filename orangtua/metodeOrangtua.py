@@ -3,7 +3,9 @@ Beranda & alur orang tua.
 
 Membaca data/anak.txt (id|nama|usia|id_keluarga) dan
 data/penggunaan.txt (id_anak|tanggal|kategori|menit).
-Menu 2 (Anak) -> orangtua.menu_anak, Menu 5 (Profil) -> orangtua.menu_profil.
+Menu 2 (Anak)   -> orangtua.menu_anak
+Menu 4 (Aturan) -> orangtua.menu_aturan
+Menu 5 (Profil) -> orangtua.menu_profil
 """
 from datetime import datetime, timedelta
 
@@ -15,9 +17,9 @@ from umum.tampilan import (
     format_durasi, sapaan, progress_bar, grafik_mingguan,
 )
 from orangtua.menu_anak import menu_anak, ambil_anak
+from orangtua.menu_aturan import menu_aturan, BATAS_DEFAULT
 from orangtua.menu_profil import menu_profil, mulai_sesi
 
-BATAS_DEFAULT = 120  # menit/hari bila anak belum punya aturan batas
 HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 
 
@@ -61,6 +63,9 @@ def batas_harian(id_anak):
     baris dengan jenis_aturan mengandung 'batas', durasi = jam_selesai - jam_mulai,
     berlaku jika kolom hari kosong/'-'/'setiap'/'semua' atau memuat hari ini.
     Jika tidak ada, pakai BATAS_DEFAULT.
+
+    Menu Aturan menyimpan batas sebagai: id_anak|Batas|00:00|HH:MM|Setiap hari|-
+    sehingga beranda otomatis mengikuti perubahan dari sana.
     """
     singkat_hari_ini = HARI_SINGKAT[datetime.now().weekday()]
     total = 0
@@ -158,7 +163,8 @@ def menu_utama(id_keluarga, nama_keluarga):
     dari menu Profil (kunci Mode Orang Tua / ganti akun).
     """
     while True:
-        # Nama bisa berubah di keluarga.txt: selalu pakai data terbaru
+        # Nama bisa berubah di keluarga.txt: selalu pakai data terbaru.
+        # Batas harian juga dibaca ulang dari aturan.txt setiap beranda dirender.
         keluarga = ambil_keluarga(id_keluarga)
         if not keluarga:
             print("\nData keluarga tidak ditemukan. Silahkan login ulang.")
@@ -177,10 +183,12 @@ def menu_utama(id_keluarga, nama_keluarga):
             continue
         elif pilihan == "2":
             menu_anak(id_keluarga)
+        elif pilihan == "4":
+            menu_aturan(id_keluarga, nama_keluarga)
         elif pilihan == "5":
             if menu_profil(id_keluarga, nama_keluarga) == "logout":
                 return "logout"
-        elif pilihan in ("3", "4"):
+        elif pilihan == "3":
             print("\nMenu ini belum tersedia.")
             jeda()
         else:
@@ -191,9 +199,15 @@ def menu_utama(id_keluarga, nama_keluarga):
 # ---------- Alur orang tua ----------
 
 def jalankan_orangtua():
-    print("Apakah anda sudah memiliki akun orang tua? (y/n)")
-    jawaban = input("Jawaban: ").strip()
-    cek_exit(jawaban)
+    while True:
+        print("Apakah anda sudah memiliki akun orang tua? (y/n)")
+        jawaban = input("Jawaban: ").strip()
+        cek_exit(jawaban)
+
+        if jawaban.lower() in ("y", "n"):
+            break
+
+        print("Pilihan tidak valid! Masukkan 'y' atau 'n' (atau ketik 'exit' untuk keluar).\n")
 
     loading()
     clear_terminal()
@@ -201,7 +215,7 @@ def jalankan_orangtua():
     if jawaban.lower() == "y":
         hasil = login()
 
-    elif jawaban.lower() == "n":
+    else:
         if not register():
             print("Registrasi gagal, silahkan coba lagi")
             return
@@ -211,10 +225,6 @@ def jalankan_orangtua():
 
         print("Silahkan login dengan akun baru")
         hasil = login()
-
-    else:
-        print("Pilihan tidak valid!")
-        return
 
     if not hasil:
         print("Login gagal, silahkan coba lagi")

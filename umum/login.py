@@ -6,52 +6,136 @@ Modul ini TIDAK mengimpor register.py (register.py yang mengimpor modul ini).
 """
 import os
 import time
+import msvcrt
+import sys
 
 from umum.data_helper import cari_keluarga, ambil_keluarga
 from umum.tampilan import judul
 
 MAKS_PERCOBAAN = 3
 
+# ---------- Input PIN dengan bintang ----------
+def input_pin(prompt="Masukkan PIN: "):
+    print(prompt, end="", flush=True)
+    pin = ""
+
+    while True:
+        karakter = msvcrt.getch()
+
+        # Enter
+        if karakter in (b'\r', b'\n'):
+            print()
+            break
+
+        # Backspace
+        elif karakter == b'\x08':
+            if pin:
+                pin = pin[:-1]
+                print('\b \b', end="", flush=True)
+
+        # Karakter angka
+        elif karakter.isdigit():
+            pin += karakter.decode()
+            print("*", end="", flush=True)
+
+    return pin
 
 # ---------- Utilitas terminal ----------
 
-def loading():
-    print("\nMemproses", end="")
+def loading(
+    pesan: str = "Memproses",
+    mode: str = "spinner",
+    langkah: int = 8,
+    jeda: float = 0.12,
+) -> None:
+    cyan = "\033[96m"
+    hijau = "\033[92m"
+    kuning = "\033[93m"
+    reset = "\033[0m"
 
-    for _ in range(3):
-        time.sleep(0.5)
-        print(".", end="", flush=True)
+    spinner_frames = ["|", "/", "-", "\\"]
 
-    print("\n")
+    print()
+    for i in range(langkah):
+        if mode == "bar":
+            terisi = int(((i + 1) / langkah) * 16)
+            kosong = 16 - terisi
+            bar = f"{hijau}{'█' * terisi}{reset}{'░' * kosong}"
+            persen = int(((i + 1) / langkah) * 100)
+            print(f"\r{cyan}{pesan}{reset} [{bar}] {kuning}{persen:3d}%{reset}", end="", flush=True)
+        else:
+            frame = spinner_frames[i % len(spinner_frames)]
+            titik = "." * ((i % 3) + 1)
+            print(f"\r{cyan}{pesan}{kuning} {frame} {reset}{cyan}{titik:<3}{reset}", end="", flush=True)
+        time.sleep(jeda)
+
+    if mode == "bar":
+        print(f"\r{cyan}{pesan}{reset} [{hijau}{'█' * 16}{reset}] {hijau}100% ✓{reset}\n")
+    else:
+        print(f"\r{cyan}{pesan}... {hijau}Selesai ✓{reset}   \n")
 
 
 def clear_terminal():
     os.system('cls' if os.name == 'nt' else 'clear')
 
 
-def exit_projek():
-    print("Terima kasih telah menggunakan sistem Anti-Candu")
-    exit()
+def exit_projek() -> None:
+    hijau = "\033[92m"
+    cyan = "\033[96m"
+    kuning = "\033[93m"
+    reset = "\033[0m"
 
+    baris_1 = "Terima kasih telah menggunakan Anti-Candu"
+    baris_2 = "Tetap jaga ritme sehat & keseimbangan!"
+
+    lebar = max(len(baris_1), len(baris_2)) + 6
+    garis = "═" * lebar
+
+    print(f"\n{cyan}╔{garis}╗{reset}")
+    print(f"{cyan}║{reset}{hijau}{baris_1.center(lebar)}{reset}{cyan}║{reset}")
+    print(f"{cyan}║{reset}{kuning}{baris_2.center(lebar)}{reset}{cyan}║{reset}")
+    print(f"{cyan}╚{garis}╝{reset}\n")
+
+    time.sleep(0.6)
+    sys.exit(0)
 
 def cek_exit(input_user):
     if input_user.lower() == "exit":
         exit_projek()
 
 
-def greetings():
-    print("|----------------------------------------------------------|")
-    print("|          Selamat datang di sistem Anti-Candu             |")
-    print("|----------------------------------------------------------|")
-    print("|          Sistem ini dibuat untuk membantu orangtua       |")
-    print("|          dalam mengontrol penggunaan gadget anak         |")
-    print("|----------------------------------------------------------|")
-    print("|          Role yang tersedia:                             |")
-    print("|          - Orangtua                                      |")
-    print("|          - Anak                                          |")
-    print("|----------------------------------------------------------|")
-    print("|          Untuk keluar dari sistem ketik EXIT             |")
-    print("|----------------------------------------------------------|\n")
+def greetings() -> None:
+    cyan = "\033[96m"
+    hijau = "\033[92m"
+    kuning = "\033[93m"
+    putih = "\033[97m"
+    reset = "\033[0m"
+
+    judul = "SELAMAT DATANG DI SISTEM ANTI-CANDU"
+    baris_kiri = [
+        "Sistem ini dibuat untuk membantu orangtua",
+        "dalam mengontrol penggunaan gadget anak.",
+        "",
+        "Role yang tersedia:",
+        "  - Orangtua",
+        "  - Anak",
+        "",
+        "Untuk keluar dari sistem, ketik EXIT.",
+    ]
+
+    lebar = max(len(judul), *(len(b) for b in baris_kiri)) + 6
+    garis = "═" * lebar
+
+    print(f"\n{cyan}╔{garis}╗{reset}")
+    print(f"{cyan}║{reset}{hijau}{judul.center(lebar)}{reset}{cyan}║{reset}")
+    print(f"{cyan}╠{garis}╣{reset}")
+
+    for baris in baris_kiri:
+        warna = kuning if "EXIT" in baris else putih
+        teks_rata = f"   {baris}".ljust(lebar)
+        print(f"{cyan}║{reset}{warna}{teks_rata}{reset}{cyan}║{reset}")
+
+    print(f"{cyan}╚{garis}╝{reset}\n")
 
 
 # ---------- Verifikasi akun ----------
@@ -77,17 +161,17 @@ def verifikasi_pin(id_keluarga, pin):
 
 def login():
     """
-    Minta nama/email/ID dan PIN, maksimal MAKS_PERCOBAAN kali.
+    Minta nama keluarga dan PIN, maksimal MAKS_PERCOBAAN kali.
     Mengembalikan (id_keluarga, nama_keluarga) jika berhasil, atau None.
     """
     judul("Login akun")
     print()
 
     for percobaan in range(1, MAKS_PERCOBAAN + 1):
-        kunci = input("Masukkan nama keluarga / email / ID: ").strip()
+        kunci = input("Masukkan nama keluarga: ").strip()
         cek_exit(kunci)
 
-        pin = input("Masukkan pin: ").strip()
+        pin = input_pin("Masukkan pin: ").strip()
         cek_exit(pin)
 
         keluarga = cek_akun(kunci, pin)
@@ -96,6 +180,6 @@ def login():
 
         sisa = MAKS_PERCOBAAN - percobaan
         if sisa > 0:
-            print(f"\nNama/email atau PIN salah. Sisa percobaan: {sisa}\n")
+            print(f"\nNama keluarga atau PIN salah. Sisa percobaan: {sisa}\n")
 
     return None
