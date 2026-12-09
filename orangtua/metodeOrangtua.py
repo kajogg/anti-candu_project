@@ -1,0 +1,228 @@
+"""
+Beranda & alur orang tua.
+
+Membaca data/anak.txt (id|nama|usia|id_keluarga) dan
+data/penggunaan.txt (id_anak|tanggal|kategori|menit).
+Menu 2 (Anak) dihubungkan ke orangtua.menu_anak.
+"""
+from datetime import datetime, timedelta
+
+from umum.login import cek_exit, clear_terminal, loading, login
+from umum.register import register
+from umum.data_helper import baca_data, tanggal_hari_ini
+from umum.tampilan import (
+    LEBAR, baris, garis, garis_tebal, jeda,
+    format_durasi, sapaan, progress_bar, grafik_mingguan,
+)
+from orangtua.menu_anak import menu_anak, ambil_anak
+
+BATAS_DEFAULT = 120  # menit/hari bila anak belum punya aturan batas
+HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
+
+
+# ---------- Adaptor login ----------
+
+def resolusi_keluarga(hasil_login):
+    """
+    Ubah hasil login() menjadi (id_keluarga, nama_keluarga).
+    Cocokkan ke keluarga.txt berdasarkan id, nama, atau email.
+    Jika tidak ketemu, pakai nilai aslinya.
+    """
+    kunci = str(hasil_login).strip().lower()
+    for k in baca_data("keluarga.txt"):
+        if kunci in (k[0].lower(), k[1].lower(), k[2].lower()):
+            return k[0], k[1]
+    return str(hasil_login), str(hasil_login)
+
+
+# ---------- Data penggunaan & batas ----------
+
+def total_per_tanggal(id_anak):
+    """Dict {'YYYY-MM-DD': total_menit} dari penggunaan.txt."""
+    hasil = {}
+    for k in baca_data("penggunaan.txt"):
+        if k[0] != id_anak:
+            continue
+        try:
+            hasil[k[1]] = hasil.get(k[1], 0) + int(k[3])
+        except ValueError:
+            continue
+    return hasil
+
+
+def pakai_mingguan(per_tanggal):
+    """Total menit Senin..Minggu pada minggu berjalan."""
+    hari_ini = datetime.now().date()
+    senin = hari_ini - timedelta(days=hari_ini.weekday())
+    return [
+        per_tanggal.get((senin + timedelta(days=i)).strftime("%Y-%m-%d"), 0)
+        for i in range(7)
+    ]
+
+
+def menit_dari_jam(teks):
+    """'HH:MM' -> menit sejak 00:00, atau None jika format salah."""
+    try:
+        jam, menit = teks.split(":")
+        return int(jam) * 60 + int(menit)
+    except ValueError:
+        return None
+
+
+def batas_harian(id_anak):
+    """
+    Batas penggunaan hari ini (menit), diambil dari aturan.txt:
+    baris dengan jenis_aturan mengandung 'batas', durasi = jam_selesai - jam_mulai,
+    berlaku jika kolom hari kosong/'-'/'setiap'/'semua' atau memuat hari ini.
+    Jika tidak ada, pakai BATAS_DEFAULT.
+    """
+    singkat_hari_ini = HARI_SINGKAT[datetime.now().weekday()]
+    total = 0
+    ada = False
+
+    for k in baca_data("aturan.txt"):
+        if k[0] != id_anak or "batas" not in k[1].lower():
+            continue
+        hari = k[4].lower()
+        berlaku = (
+            hari in ("", "-", "setiap hari", "semua")
+            or singkat_hari_ini in hari
+        )
+        if not berlaku:
+            continue
+
+        mulai, selesai = menit_dari_jam(k[2]), menit_dari_jam(k[3])
+        if mulai is None or selesai is None or selesai <= mulai:
+            continue
+        total += selesai - mulai
+        ada = True
+
+    return total if ada else BATAS_DEFAULT
+
+
+def muat_anak(id_keluarga):
+    """Anak milik keluarga + pemakaian hari ini, batas, dan data mingguan."""
+    hari_ini = tanggal_hari_ini()
+    daftar = []
+    for a in ambil_anak(id_keluarga):
+        per_tanggal = total_per_tanggal(a["id"])
+        daftar.append({
+            **a,
+            "pakai": per_tanggal.get(hari_ini, 0),
+            "batas": batas_harian(a["id"]),
+            "mingguan": pakai_mingguan(per_tanggal),
+        })
+    return daftar
+
+
+# ---------- Beranda ----------
+
+def tampilkan_beranda(id_keluarga, nama_keluarga):
+    anak_list = muat_anak(id_keluarga)
+
+    garis_tebal()
+    baris(f"  Keluarga {nama_keluarga}")
+    baris(f"  {sapaan()}, Ayah/Bunda!")
+    garis_tebal()
+
+    if not anak_list:
+        baris()
+        baris("  Belum ada profil anak.")
+        baris("  Tambahkan profil anak lewat menu Anak.")
+        baris()
+        garis()
+        return
+
+    total_pakai = sum(a["pakai"] for a in anak_list)
+    total_batas = sum(a["batas"] for a in anak_list)
+    sisa = max(total_batas - total_pakai, 0)
+    persen = round(total_pakai / total_batas * 100) if total_batas else 0
+
+    baris()
+    baris(f"  Penggunaan hari ini  {persen}%")
+    baris(f"  [{progress_bar(persen)}]")
+    baris(f"  Terpakai : {format_durasi(total_pakai)}")
+    baris(f"  Sisa     : {format_durasi(sisa)}")
+    baris(f"  Batas    : {format_durasi(total_batas)}")
+    baris()
+
+    total_mingguan = [0] * 7
+    for a in anak_list:
+        for i, nilai in enumerate(a["mingguan"]):
+            total_mingguan[i] += nilai
+    grafik_mingguan(total_mingguan)
+    baris()
+    garis()
+
+    for a in anak_list:
+        persen_anak = round(a["pakai"] / a["batas"] * 100) if a["batas"] else 0
+        baris(f"  ({a['nama'][0].upper()}) {a['nama']}  -  {a['usia']} th")
+        baris(f"      {format_durasi(a['pakai'])} / {format_durasi(a['batas'])}")
+        baris(f"      [{progress_bar(persen_anak, 20)}] {persen_anak}%")
+        garis()
+
+
+def tampilkan_menu():
+    print("  1. Beranda   2. Anak   3. Laporan   4. Aturan   5. Profil")
+
+
+def menu_utama(id_keluarga, nama_keluarga):
+    while True:
+        clear_terminal()
+        tampilkan_beranda(id_keluarga, nama_keluarga)
+        tampilkan_menu()
+
+        pilihan = input("\nPilih menu (1-5): ").strip()
+        cek_exit(pilihan)
+
+        if pilihan == "1":
+            continue
+        elif pilihan == "2":
+            menu_anak(id_keluarga)
+        elif pilihan in ("3", "4", "5"):
+            print("\nMenu ini belum tersedia.")
+            jeda()
+        else:
+            print("\nPilihan tidak valid!")
+            jeda()
+
+
+# ---------- Alur orang tua ----------
+
+def jalankan_orangtua():
+    print("Apakah anda sudah memiliki akun orang tua? (y/n)")
+    jawaban = input("Jawaban: ").strip()
+    cek_exit(jawaban)
+
+    loading()
+    clear_terminal()
+
+    if jawaban.lower() == "y":
+        hasil = login()
+
+    elif jawaban.lower() == "n":
+        register()
+
+        loading()
+        clear_terminal()
+
+        print("Silahkan login dengan akun baru")
+        hasil = login()
+
+    else:
+        print("Pilihan tidak valid!")
+        return
+
+    if hasil:
+        id_keluarga, nama_keluarga = resolusi_keluarga(hasil)
+
+        loading()
+        clear_terminal()
+
+        print("Login berhasil!")
+
+        loading()
+        menu_utama(id_keluarga, nama_keluarga)
+
+    else:
+        print("Login gagal, silahkan coba lagi")
