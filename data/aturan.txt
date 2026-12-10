@@ -1,1 +1,1 @@
-     
+A001|Tidur|02:00|06:00|Sel,Rab,Kam,Jum,Sab,Min|-
