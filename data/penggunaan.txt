@@ -1,0 +1,8 @@
+# tanggal|anak|durasi_menit
+HARI_INI|Raka|105
+H-1|Raka|90
+H-2|Raka|80
+H-3|Raka|110
+H-4|Raka|70
+H-5|Raka|100
+H-6|Raka|65

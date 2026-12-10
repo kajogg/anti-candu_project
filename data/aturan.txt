@@ -1,0 +1,3 @@
+# anak|batas_harian_menit
+Raka|120
+Fadhli|120
