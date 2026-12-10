@@ -5,7 +5,7 @@ from umum.login import (
     greetings,
 )
 from orangtua.metodeOrangtua import jalankan_orangtua
-from anak.menuAnak import jalankan_anak
+from anak.menuAnak import pilih_anak
 
 
 def pilih_role():
@@ -36,4 +36,4 @@ clear_terminal()
 if role == "orangtua":
     jalankan_orangtua()
 else:
-    jalankan_anak()
+    pilih_anak()

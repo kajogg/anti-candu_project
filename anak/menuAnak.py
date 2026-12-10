@@ -77,12 +77,5 @@ def menu_anak(nama):
             t.tekan_enter()
 
 
-def jalankan_anak():
-    """Pintu masuk dari main.py untuk role anak."""
-    nama = pilih_anak()
-    if nama:
-        menu_anak(nama)
-
-
 if __name__ == "__main__":
-    jalankan_anak()
+    pilih_anak()

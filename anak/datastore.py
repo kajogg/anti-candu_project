@@ -43,7 +43,7 @@ HEADER_PENGGUNAAN = "# tanggal|anak|durasi_menit"
 HEADER_PENGINGAT = "# anak|status (aktif/nonaktif)"
 
 # Data contoh Liandra. Aturan dan penggunaan merupakan data ringkasan harian layar.
-SEED_ATURAN = ["Raka|120", "Fadhli|120"]
+SEED_ATURAN = ["Raka|120"]
 SEED_PENGGUNAAN = [
     "HARI_INI|Raka|105",
     "H-1|Raka|90",
@@ -53,7 +53,7 @@ SEED_PENGGUNAAN = [
     "H-5|Raka|100",
     "H-6|Raka|65",
 ]
-SEED_PENGINGAT = ["Raka|aktif", "Fadhli|aktif"]
+SEED_PENGINGAT = ["Raka|aktif"]
 
 SEED_MISI = """1|Raka|Baca buku 20 menit|Baca|20|menit|30|10|berjalan|8|-|-
 2|Raka|Main di luar 30 menit|Olahraga|30|menit|40|10|baru|0|-|-
