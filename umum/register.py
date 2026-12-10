@@ -1,70 +1,101 @@
-import os
+"""
+Register akun orang tua baru.
 
+Menulis satu baris ke data/keluarga.txt dengan format:
+    id|nama_keluarga|email|pin
+"""
+from umum.data_helper import (
+    PEMISAH, EMAIL_KOSONG, PIN_MIN, PIN_MAKS,
+    buat_id, tambah_data, catat_log,
+    cari_keluarga, teks_valid, email_valid, pin_valid,
+)
 from umum.login import cek_exit
+from umum.tampilan import judul
 
-# Lokasi file: anti-candu_project/data/keluarga.txt
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILE_KELUARGA = os.path.join(BASE_DIR, "data", "keluarga.txt")
-
-PEMISAH = "|"
+MAKS_NAMA = 30
 
 
-def username_sudah_ada(username):
-    """Cek apakah username sudah terdaftar di keluarga.txt."""
-    if not os.path.exists(FILE_KELUARGA):
-        return False
+def minta_nama():
+    """Minta nama keluarga sampai valid dan belum dipakai (id/nama/email lain)."""
+    while True:
+        nama = input("Masukkan nama keluarga/orang tua: ").strip()
+        cek_exit(nama)
 
-    with open(FILE_KELUARGA, "r", encoding="utf-8") as file:
-        for baris in file:
-            baris = baris.strip()
-            if not baris:
-                continue
-            data = baris.split(PEMISAH)
-            if data[0] == username:
-                return True
-    return False
+        if not nama:
+            print("Nama tidak boleh kosong!\n")
+        elif not teks_valid(nama):
+            print(f"Nama tidak boleh mengandung karakter '{PEMISAH}'!\n")
+        elif len(nama) > MAKS_NAMA:
+            print(f"Nama maksimal {MAKS_NAMA} karakter!\n")
+        elif nama == EMAIL_KOSONG:
+            print("Nama tidak valid, gunakan nama lain!\n")
+        elif cari_keluarga(nama):
+            print("Nama sudah terdaftar, gunakan nama lain!\n")
+        else:
+            return nama
 
 
-def simpan_akun(username, pin):
-    """Tambahkan satu baris akun baru ke keluarga.txt."""
-    os.makedirs(os.path.dirname(FILE_KELUARGA), exist_ok=True)
+def minta_email():
+    """Minta email sampai valid dan belum dipakai."""
+    while True:
+        email = input("Masukkan email: ").strip()
+        cek_exit(email)
 
-    with open(FILE_KELUARGA, "a", encoding="utf-8") as file:
-        file.write(f"{username}{PEMISAH}{pin}\n")
+        if not email:
+            print("Email tidak boleh kosong!\n")
+        elif not email_valid(email):
+            print("Format email tidak valid (contoh: nama@email.com)!\n")
+        elif cari_keluarga(email):
+            print("Email sudah terdaftar, gunakan email lain!\n")
+        else:
+            return email
+
+
+def minta_pin():
+    """Minta PIN lalu konfirmasi ulang. Ulangi sampai keduanya valid dan sama."""
+    while True:
+        pin = input(f"Masukkan pin ({PIN_MIN}-{PIN_MAKS} digit angka): ").strip()
+        cek_exit(pin)
+
+        ok, alasan = pin_valid(pin)
+        if not ok:
+            print(f"{alasan}\n")
+            continue
+
+        ulang = input("Ulangi pin: ").strip()
+        cek_exit(ulang)
+
+        if ulang != pin:
+            print("PIN tidak sama, silahkan ulangi!\n")
+            continue
+
+        return pin
 
 
 def register():
-    print("|----------------------------------------------------------|")
-    print("|          Register akun baru                              |")
-    print("|----------------------------------------------------------|\n")
+    """
+    Alur registrasi. Mengembalikan True jika akun tersimpan, False jika gagal.
+    (Nilai kembalian sama dengan versi lama, jadi pemanggil tidak perlu diubah.)
+    """
+    judul("Register akun baru")
+    print()
 
-    # Input username
-    while True:
-        username = input("Masukkan nama orang tua: ").strip()
-        cek_exit(username)
+    nama = minta_nama()
+    email = minta_email()
+    pin = minta_pin()
 
-        if not username:
-            print("Nama tidak boleh kosong!\n")
-        elif PEMISAH in username:
-            print(f"Nama tidak boleh mengandung karakter '{PEMISAH}'!\n")
-        elif username_sudah_ada(username):
-            print("Nama sudah terdaftar, gunakan nama lain!\n")
-        else:
-            break
+    id_keluarga = buat_id("keluarga.txt", "K")
 
-    # Input pin
-    while True:
-        pin = input("Masukkan pin: ").strip()
-        cek_exit(pin)
+    if not tambah_data("keluarga.txt", [id_keluarga, nama, email, pin]):
+        print("\nRegistrasi gagal, data tidak dapat disimpan!")
+        return False
 
-        if not pin:
-            print("Pin tidak boleh kosong!\n")
-        elif PEMISAH in pin:
-            print(f"Pin tidak boleh mengandung karakter '{PEMISAH}'!\n")
-        else:
-            break
+    catat_log(
+        "Akun",
+        f"Registrasi akun keluarga {id_keluarga} ({nama})",
+        f"ortu:{id_keluarga}",
+    )
 
-    simpan_akun(username, pin)
-
-    print("\nRegistrasi berhasil!")
+    print(f"\nRegistrasi berhasil! ID keluarga Anda: {id_keluarga}")
+    print("Login dengan nama keluarga atau email, lalu PIN.")
     return True
