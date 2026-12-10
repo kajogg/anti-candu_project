@@ -1,5 +1,5 @@
 from umum.login import (
-    cek_exit,
+    exit_projek,
     loading,
     clear_terminal,
     greetings,
@@ -8,32 +8,59 @@ from orangtua.metodeOrangtua import jalankan_orangtua
 from anak.menuAnak import pilih_anak
 
 
-def pilih_role():
-    print("Pilih role Anda:")
-    print("1. Orang tua")
-    print("2. Anak")
+def pilih_role() -> str:
+    """Tampilkan menu role dan kembalikan 'orangtua' atau 'anak'."""
+    cyan = "\033[96m"
+    hijau = "\033[92m"
+    kuning = "\033[93m"
+    merah = "\033[91m"
+    putih = "\033[97m"
+    reset = "\033[0m"
+
+    judul = "PILIH ROLE ANDA"
+    opsi = [
+        "[1] Orang tua  - Kelola profil, aturan & log",
+        "[2] Anak       - Cek aktivitas, misi & level",
+    ]
+    catatan = "Ketik EXIT untuk keluar."
+
+    lebar = max(len(judul), len(catatan), *(len(o) for o in opsi)) + 6
+    garis = "═" * lebar
 
     while True:
-        pilihan = input("Pilihan (1/2): ").strip()
-        cek_exit(pilihan)
+        print(f"\n{cyan}╔{garis}╗{reset}")
+        print(f"{cyan}║{reset}{hijau}{judul.center(lebar)}{reset}{cyan}║{reset}")
+        print(f"{cyan}╠{garis}╣{reset}")
+        for item in opsi:
+            print(f"{cyan}║{reset}{putih}{f'   {item}'.ljust(lebar)}{reset}{cyan}║{reset}")
+        print(f"{cyan}╠{garis}╣{reset}")
+        print(f"{cyan}║{reset}{kuning}{f'   {catatan}'.ljust(lebar)}{reset}{cyan}║{reset}")
+        print(f"{cyan}╚{garis}╝{reset}")
+
+        pilihan = input(f"{cyan}Masukkan pilihan (1/2): {reset}").strip()
 
         if pilihan == "1":
             return "orangtua"
-        elif pilihan == "2":
+        if pilihan == "2":
             return "anak"
-        else:
-            print("Pilihan tidak valid, masukkan 1 atau 2!\n")
+        if pilihan.upper() == "EXIT":
+            exit_projek()
+
+        pesan_error = "Input tidak valid! Pilih 1, 2, atau ketik EXIT."
+        print(f"{merah}{pesan_error}{reset}")
 
 
-# Tampilan awal
-greetings()
+def main():
+    greetings()
+    role = pilih_role()
+    loading()
+    clear_terminal()
 
-role = pilih_role()
+    if role == "orangtua":
+        jalankan_orangtua()
+    else:
+        pilih_anak()
 
-loading()
-clear_terminal()
 
-if role == "orangtua":
-    jalankan_orangtua()
-else:
-    pilih_anak()
+if __name__ == "__main__":
+    main()
