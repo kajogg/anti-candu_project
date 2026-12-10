@@ -4,7 +4,8 @@ from datetime import datetime
 # Import modul dari file
 from umum.login import cek_exit, clear_terminal, loading, login
 from umum.register import register
-from orangtua.notifikasi import tampilkan_notifikasi
+from orangtua.notifikasi import tampilkan_notifikasi, jumlah_belum_dibaca
+from orangtua.catatan_perubahan import tampilkan_catatan, tampilkan_cuplikan
 
 # Lokasi file: anti-candu_project/data/anak.txt (file ini diasumsikan di root, sejajar main.py)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -128,6 +129,8 @@ def tampilkan_beranda(username):
     grafik_mingguan(total_mingguan)
     baris()
     garis()
+    tampilkan_cuplikan()
+    garis()
 
     # Kartu per anak
     for a in anak_list:
@@ -140,7 +143,8 @@ def tampilkan_beranda(username):
 
 def tampilkan_menu():
     print("  1. Beranda   2. Anak   3. Laporan   4. Aturan   5. Profil")
-    print(" N. Notifikasi")
+    baru = jumlah_belum_dibaca()
+    print(" N. Notifikasi (" + str(baru) + " baru)   C. Catatan Perubahan")
 
 
 def menu_utama(username):
@@ -156,6 +160,8 @@ def menu_utama(username):
             continue
         elif pilihan.lower() == "n":
             tampilkan_notifikasi()
+        elif pilihan.lower() == "c":
+            tampilkan_catatan()
         elif pilihan in ("2", "3", "4", "5"):
             print("\nMenu ini belum tersedia.")
             input("Tekan Enter untuk kembali...")
