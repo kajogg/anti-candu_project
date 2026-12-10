@@ -8,3 +8,6 @@
 7|Fadhli|Baca buku 15 menit|Baca|15|menit|30|10|berjalan|0|-|-
 8|Fadhli|Main di luar 20 menit|Olahraga|20|menit|30|10|berjalan|0|-|-
 9|Fadhli|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
+10|Fadli|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
+11|Fadli|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
+12|Fadli|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-

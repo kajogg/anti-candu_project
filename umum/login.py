@@ -7,6 +7,7 @@ Modul ini TIDAK mengimpor register.py (register.py yang mengimpor modul ini).
 import os
 import time
 import msvcrt
+import sys
 
 from umum.data_helper import cari_keluarga, ambil_keluarga
 from umum.tampilan import judul
@@ -84,31 +85,19 @@ def exit_projek() -> None:
     kuning = "\033[93m"
     reset = "\033[0m"
 
-def input_bintang(prompt):
-    print(prompt, end="", flush=True)
+    baris_1 = "Terima kasih telah menggunakan Anti-Candu"
+    baris_2 = "Tetap jaga ritme sehat & keseimbangan!"
 
-    password = ""
+    lebar = max(len(baris_1), len(baris_2)) + 6
+    garis = "═" * lebar
 
-    while True:
-        char = msvcrt.getch()
+    print(f"\n{cyan}╔{garis}╗{reset}")
+    print(f"{cyan}║{reset}{hijau}{baris_1.center(lebar)}{reset}{cyan}║{reset}")
+    print(f"{cyan}║{reset}{kuning}{baris_2.center(lebar)}{reset}{cyan}║{reset}")
+    print(f"{cyan}╚{garis}╝{reset}\n")
 
-        # Jika menekan Enter
-        if char in (b'\r', b'\n'):
-            print()
-            break
-
-        # Jika menekan Backspace
-        elif char == b'\x08':
-            if len(password) > 0:
-                password = password[:-1]
-                print('\b \b', end="", flush=True)
-
-        # Jika karakter biasa
-        else:
-            password += char.decode("utf-8")
-            print("*", end="", flush=True)
-
-    return password
+    time.sleep(0.6)
+    sys.exit(0)
 
 def cek_exit(input_user):
     if input_user.lower() == "exit":
@@ -182,10 +171,15 @@ def login():
         kunci = input("Masukkan nama keluarga: ").strip()
         cek_exit(kunci)
 
-    pin = input_bintang("Masukkan pin: ").strip()
-    cek_exit(pin)
-    
-    if cek_akun(username, pin):
-        return username
-    else:
-        return None
+        pin = input_pin("Masukkan pin: ").strip()
+        cek_exit(pin)
+
+        keluarga = cek_akun(kunci, pin)
+        if keluarga:
+            return keluarga["id"], keluarga["nama"]
+
+        sisa = MAKS_PERCOBAAN - percobaan
+        if sisa > 0:
+            print(f"\nNama keluarga atau PIN salah. Sisa percobaan: {sisa}\n")
+
+    return None

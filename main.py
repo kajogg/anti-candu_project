@@ -1,5 +1,3 @@
-from turtle import reset
-
 from umum.login import (
     exit_projek,
     loading,
@@ -10,10 +8,24 @@ from orangtua.metodeOrangtua import jalankan_orangtua
 from anak.menuAnak import jalankan_anak
 
 
-def pilih_role():
-    print("Pilih role Anda:")
-    print("1. Orang tua")
-    print("2. Anak")
+def pilih_role() -> str:
+    """Tampilkan menu role dan kembalikan 'orangtua' atau 'anak'."""
+    cyan = "\033[96m"
+    hijau = "\033[92m"
+    kuning = "\033[93m"
+    merah = "\033[91m"
+    putih = "\033[97m"
+    reset = "\033[0m"
+
+    judul = "PILIH ROLE ANDA"
+    opsi = [
+        "[1] Orang tua  - Kelola profil, aturan & log",
+        "[2] Anak       - Cek aktivitas, misi & level",
+    ]
+    catatan = "Ketik EXIT untuk keluar."
+
+    lebar = max(len(judul), len(catatan), *(len(o) for o in opsi)) + 6
+    garis = "═" * lebar
 
     while True:
         print(f"\n{cyan}╔{garis}╗{reset}")
@@ -34,17 +46,8 @@ def pilih_role():
         if pilihan.upper() == "EXIT":
             exit_projek()
 
-
-# Tampilan awal
-greetings()
-
-pesan_error = "Input tidak valid! Pilih 1, 2, atau ketik EXIT."
-print(f"{merah}{pesan_error}{reset}")
-
-
-def jalankan_anak():
-    # Placeholder: menunggu format data akun anak
-    print("Fitur untuk role anak belum tersedia.")
+        pesan_error = "Input tidak valid! Pilih 1, 2, atau ketik EXIT."
+        print(f"{merah}{pesan_error}{reset}")
 
 
 def main():
