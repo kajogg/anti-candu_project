@@ -1,9 +1,0 @@
-# tanggal|anak|jenis|durasi_menit|bonus_menit|catatan
-HARI_INI|Raka|Baca|20|10|Baca komik sebelum makan
-HARI_INI|Raka|Olahraga|30|10|Bersepeda di taman
-H-1|Raka|Belajar|40|10|PR matematika
-H-2|Raka|Baca|15|7|Buku dongeng
-H-2|Raka|Kreatif|25|10|Menggambar kucing
-H-3|Raka|Rumah|15|7|Menyapu teras
-H-5|Raka|Baca|20|10|Ensiklopedia hewan
-2026-12-10|Fadhli|Olahraga|55|27|anjay
