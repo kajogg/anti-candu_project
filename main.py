@@ -5,7 +5,7 @@ from umum.login import (
     greetings,
 )
 from orangtua.metodeOrangtua import jalankan_orangtua
-from anak.menuAnak import pilih_anak
+from anak.menuAnak import pilih_anak , menu_anak
 
 
 def pilih_role() -> str:
@@ -52,14 +52,23 @@ def pilih_role() -> str:
 
 def main():
     greetings()
-    role = pilih_role()
-    loading()
-    clear_terminal()
 
-    if role == "orangtua":
-        jalankan_orangtua()
-    else:
-        pilih_anak()
+    while True:
+        role = pilih_role()
+        loading()
+        clear_terminal()
+
+        if role == "orangtua":
+            jalankan_orangtua()
+            input("\nTekan Enter untuk kembali ke pilihan role...")
+        else:
+            nama = pilih_anak()
+            if nama:
+                menu_anak(nama)
+
+        # Selesai / kembali: tampilkan lagi sambutan + pilihan role
+        clear_terminal()
+        greetings()
 
 
 if __name__ == "__main__":

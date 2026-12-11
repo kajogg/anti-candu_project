@@ -61,11 +61,12 @@ def _tujuh_hari(nama):
                  if tanggal in hari_tercatat and nilai <= batas)
     rata = round(total / 7)
     t.subjudul("Grafik penggunaan 7 hari terakhir")
-    ui.kartu(["Legenda: * di bawah/sesuai batas  |  ! melewati batas"], ui.ABU)
+    ui.kartu(["* = di bawah / sesuai batas harian",
+              "! = melewati batas harian"], ui.ABU)
     _grafik_ascii(daftar, batas)
     t.subjudul("Ringkasan 7 hari")
     ui.kartu([
-        f"Hari sukses       : {sukses} dari {len(hari_tercatat.intersection(data))} hari tercatat",
+        f"Hari sukses      : {sukses} dari {len(hari_tercatat.intersection(data))} hari tercatat",
         f"Total penggunaan : {_durasi(total)}",
         f"Rata-rata harian : {_durasi(rata)}",
         f"Batas harian     : {_durasi(batas)}",
