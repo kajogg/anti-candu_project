@@ -3,66 +3,192 @@ Beranda & alur orang tua.
 
 Membaca data/anak.txt (id|nama|usia|id_keluarga) dan
 data/penggunaan.txt (id_anak|tanggal|kategori|menit).
-Menu 2 (Anak)    -> orangtua.menu_anak
-Menu 3 (Laporan) -> orangtua.laporan
-Menu 4 (Aturan)  -> orangtua.menu_aturan
-Menu 5 (Profil)  -> orangtua.menu_profil
+Menu 2 (Anak)     -> orangtua.menu_anak
+Menu 3 (Laporan)  -> orangtua.laporan
+Menu 4 (Aturan)   -> orangtua.menu_aturan
+Menu 5 (Profil)   -> orangtua.menu_profil
+Menu N (Notifikasi)         -> orangtua.notifikasi
+Menu C (Catatan Perubahan)  -> orangtua.catatan_perubahan
 """
+from datetime import datetime, timedelta
+
 from umum.login import cek_exit, clear_terminal, loading, login
 from umum.register import register
-from umum import tampilan as ui
+from umum.data_helper import baca_data, tanggal_hari_ini, ambil_keluarga
+from umum.tampilan import (
+    baris, atas, bawah, jeda, warna,
+    format_durasi, sapaan, progress_bar, grafik_mingguan,
+    BIRU, ORANYE, HIJAU, UNGU,
+)
 
-from orangtua.beranda import tampilkan_beranda
+from orangtua.menu_anak import menu_anak, ambil_anak
+from orangtua.menu_aturan import menu_aturan, BATAS_DEFAULT
+from orangtua.menu_profil import menu_profil, mulai_sesi
 from orangtua.notifikasi import tampilkan_notifikasi, jumlah_belum_dibaca
 from orangtua.catatan_perubahan import tampilkan_catatan
 from orangtua.laporan import tampilkan_laporan
 
-# ambil_keluarga() dan mulai_sesi() dipakai versi tim, tapi lokasinya belum
-# ketahuan. Kalau gagal di-import, bagian itu dilewati supaya program tetap jalan.
-# Kalau fungsinya ada di file lain, ganti "umum.login" dengan nama file yang benar
-# (cari dengan Ctrl+Shift+F: "def ambil_keluarga").
-try:
-    from umum.login import ambil_keluarga
-except ImportError:
-    ambil_keluarga = None
-
-try:
-    from umum.login import mulai_sesi
-except ImportError:
-    mulai_sesi = None
+HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 
 
-def jeda():
-    input(ui.warna("Tekan Enter untuk lanjut...", ui.UNGU))
+# ---------- Data penggunaan & batas ----------
 
+def total_per_tanggal(id_anak):
+    """Dict {'YYYY-MM-DD': total_menit} dari penggunaan.txt."""
+    hasil = {}
+    for k in baca_data("penggunaan.txt"):
+        if k[0] != id_anak:
+            continue
+        try:
+            hasil[k[1]] = hasil.get(k[1], 0) + int(k[3])
+        except ValueError:
+            continue
+    return hasil
+
+
+def pakai_mingguan(per_tanggal):
+    """Total menit Senin..Minggu pada minggu berjalan."""
+    hari_ini = datetime.now().date()
+    senin = hari_ini - timedelta(days=hari_ini.weekday())
+    return [
+        per_tanggal.get((senin + timedelta(days=i)).strftime("%Y-%m-%d"), 0)
+        for i in range(7)
+    ]
+
+
+def menit_dari_jam(teks):
+    """'HH:MM' -> menit sejak 00:00, atau None jika format salah."""
+    try:
+        jam, menit = teks.split(":")
+        return int(jam) * 60 + int(menit)
+    except ValueError:
+        return None
+
+
+def batas_harian(id_anak):
+    """
+    Batas penggunaan hari ini (menit), diambil dari aturan.txt:
+    baris dengan jenis_aturan mengandung 'batas', durasi = jam_selesai - jam_mulai,
+    berlaku jika kolom hari kosong/'-'/'setiap'/'semua' atau memuat hari ini.
+    Jika tidak ada, pakai BATAS_DEFAULT.
+
+    Menu Aturan menyimpan batas sebagai: id_anak|Batas|00:00|HH:MM|Setiap hari|-
+    sehingga beranda otomatis mengikuti perubahan dari sana.
+    """
+    singkat_hari_ini = HARI_SINGKAT[datetime.now().weekday()]
+    total = 0
+    ada = False
+
+    for k in baca_data("aturan.txt"):
+        if k[0] != id_anak or "batas" not in k[1].lower():
+            continue
+        hari = k[4].lower()
+        berlaku = (
+            hari in ("", "-", "setiap hari", "semua")
+            or singkat_hari_ini in hari
+        )
+        if not berlaku:
+            continue
+
+        mulai, selesai = menit_dari_jam(k[2]), menit_dari_jam(k[3])
+        if mulai is None or selesai is None or selesai <= mulai:
+            continue
+        total += selesai - mulai
+        ada = True
+
+    return total if ada else BATAS_DEFAULT
+
+
+def muat_anak(id_keluarga):
+    """Anak milik keluarga + pemakaian hari ini, batas, dan data mingguan."""
+    hari_ini = tanggal_hari_ini()
+    daftar = []
+    for a in ambil_anak(id_keluarga):
+        per_tanggal = total_per_tanggal(a["id"])
+        daftar.append({
+            **a,
+            "pakai": per_tanggal.get(hari_ini, 0),
+            "batas": batas_harian(a["id"]),
+            "mingguan": pakai_mingguan(per_tanggal),
+        })
+    return daftar
+
+
+# ---------- Beranda ----------
+
+def tampilkan_beranda(id_keluarga, nama_keluarga):
+    anak_list = muat_anak(id_keluarga)
+
+    # Kotak header
+    atas()
+    baris(f"  Keluarga {nama_keluarga}")
+    baris(f"  {sapaan()}, Ayah/Bunda!")
+    bawah()
+
+    if not anak_list:
+        atas()
+        baris()
+        baris("  Belum ada profil anak.")
+        baris("  Tambahkan profil anak lewat menu Anak.")
+        baris()
+        bawah()
+        return
+
+    total_pakai = sum(a["pakai"] for a in anak_list)
+    total_batas = sum(a["batas"] for a in anak_list)
+    sisa = max(total_batas - total_pakai, 0)
+    persen = round(total_pakai / total_batas * 100) if total_batas else 0
+
+    total_mingguan = [0] * 7
+    for a in anak_list:
+        for i, nilai in enumerate(a["mingguan"]):
+            total_mingguan[i] += nilai
+
+    # Kotak ringkasan + grafik
+    atas()
+    baris()
+    baris(f"  Penggunaan hari ini  {persen}%")
+    baris(f"  [{progress_bar(persen)}]")
+    baris(f"  Terpakai : {format_durasi(total_pakai)}")
+    baris(f"  Sisa     : {format_durasi(sisa)}")
+    baris(f"  Batas    : {format_durasi(total_batas)}")
+    baris()
+    grafik_mingguan(total_mingguan)
+    baris()
+    bawah()
+
+    # Satu kotak per anak
+    for a in anak_list:
+        persen_anak = round(a["pakai"] / a["batas"] * 100) if a["batas"] else 0
+        atas()
+        baris(f"  ({a['nama'][0].upper()}) {a['nama']}  -  {a['usia']} th")
+        baris(f"      {format_durasi(a['pakai'])} / {format_durasi(a['batas'])}")
+        baris(f"      [{progress_bar(persen_anak, 20)}] {persen_anak}%")
+        bawah()
+
+
+# ---------- Menu ----------
 
 def tampilkan_menu():
-    print()
-
-    print(
-        ui.warna("  1. Beranda", ui.BIRU, tebal=True)
-        + "   "
-        + ui.warna("2. Anak", ui.HIJAU, tebal=True)
-        + "   "
-        + ui.warna("3. Laporan", ui.ORANYE, tebal=True)
-    )
-
-    print(
-        ui.warna("  4. Aturan", ui.UNGU, tebal=True)
-        + "   "
-        + ui.warna("5. Profil", ui.BIRU, tebal=True)
-    )
-
     baru = jumlah_belum_dibaca()
 
-    print(
-        ui.warna("  N. Notifikasi", ui.ORANYE, tebal=True)
-        + " ("
-        + ui.warna(str(baru), ui.HIJAU if baru == 0 else ui.ORANYE)
-        + " baru)"
-        + "   "
-        + ui.warna("C. Catatan Perubahan", ui.UNGU, tebal=True)
+    atas()
+    baris(
+        "  " + warna("1. Beranda", BIRU, tebal=True)
+        + "   " + warna("2. Anak", HIJAU, tebal=True)
+        + "   " + warna("3. Laporan", ORANYE, tebal=True)
     )
+    baris(
+        "  " + warna("4. Aturan", UNGU, tebal=True)
+        + "   " + warna("5. Profil", BIRU, tebal=True)
+    )
+    baris(
+        "  " + warna("N. Notifikasi", ORANYE, tebal=True)
+        + " (" + warna(str(baru), HIJAU if baru == 0 else ORANYE) + " baru)"
+        + "   " + warna("C. Catatan Perubahan", UNGU, tebal=True)
+    )
+    bawah()
+
 
 def menu_utama(id_keluarga, nama_keluarga):
     """
@@ -72,39 +198,39 @@ def menu_utama(id_keluarga, nama_keluarga):
     while True:
         # Nama bisa berubah di keluarga.txt: selalu pakai data terbaru.
         # Batas harian juga dibaca ulang dari aturan.txt setiap beranda dirender.
-        if ambil_keluarga is not None:
-            keluarga = ambil_keluarga(id_keluarga)
-            if not keluarga:
-                print("\nData keluarga tidak ditemukan. Silahkan login ulang.")
-                jeda()
-                return "logout"
-            nama_keluarga = keluarga["nama"]
+        keluarga = ambil_keluarga(id_keluarga)
+        if not keluarga:
+            print("\nData keluarga tidak ditemukan. Silahkan login ulang.")
+            jeda()
+            return "logout"
+        nama_keluarga = keluarga["nama"]
 
         clear_terminal()
-        tampilkan_beranda(id_keluarga)
+        tampilkan_beranda(id_keluarga, nama_keluarga)
         tampilkan_menu()
 
         pilihan = input(
-            "\n" + ui.warna("Pilih menu (1-5, N, C): ", ui.UNGU)
-            ).strip()
+            "\n" + warna("Pilih menu (1-5, N, C): ", UNGU)
+        ).strip()
+        cek_exit(pilihan)
 
         if pilihan == "1":
             continue
+        elif pilihan == "2":
+            menu_anak(id_keluarga)
+        elif pilihan == "3":
+            tampilkan_laporan(id_keluarga)
+        elif pilihan == "4":
+            menu_aturan(id_keluarga, nama_keluarga)
+        elif pilihan == "5":
+            if menu_profil(id_keluarga, nama_keluarga) == "logout":
+                return "logout"
         elif pilihan.lower() == "n":
             tampilkan_notifikasi()
         elif pilihan.lower() == "c":
             tampilkan_catatan()
-        elif pilihan == "3":
-            tampilkan_laporan(id_keluarga)
-        elif pilihan in ("2", "4", "5"):
-            print("\nMenu ini belum tersedia.")
-            jeda()
         else:
-            print("\n" + ui.warna(
-                "Pilihan tidak valid!",
-                ui.ORANYE,
-                tebal=True
-            ))
+            print("\n" + warna("Pilihan tidak valid!", ORANYE, tebal=True))
             jeda()
 
 
@@ -142,16 +268,9 @@ def jalankan_orangtua():
         print("Login gagal, silahkan coba lagi")
         return
 
-    # login() versi baru mengembalikan (id_keluarga, nama_keluarga).
-    # login() versi lama hanya mengembalikan username, jadi dipakai untuk keduanya.
-    if isinstance(hasil, (tuple, list)):
-        id_keluarga, nama_keluarga = hasil
-    else:
-        id_keluarga = hasil
-        nama_keluarga = hasil
-
-    if mulai_sesi is not None:
-        mulai_sesi(id_keluarga)
+    # login() mengembalikan (id_keluarga, nama_keluarga)
+    id_keluarga, nama_keluarga = hasil
+    mulai_sesi(id_keluarga)
 
     loading()
     clear_terminal()
