@@ -32,7 +32,6 @@ HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 
 
 # ---------- Data penggunaan & batas ----------
-
 def total_per_tanggal(id_anak):
     """Dict {'YYYY-MM-DD': total_menit} dari penggunaan.txt."""
     hasil = {}

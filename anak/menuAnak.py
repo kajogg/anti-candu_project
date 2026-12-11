@@ -10,6 +10,14 @@ if ROOT not in sys.path:
 from anak import aktivitas, datastore as ds, integrasi, level, misi  # noqa: E402
 from anak import beranda, laporan, notifikasiAnak  # noqa: E402
 from anak import tampilan as t  # noqa: E402
+from umum.login import cek_exit  # noqa: E402
+
+
+def tanya(prompt):
+    """t.tanya() + dukungan perintah 'exit'."""
+    jawaban = t.tanya(prompt).strip()
+    cek_exit(jawaban)
+    return jawaban
 
 
 def pilih_anak():
@@ -25,7 +33,7 @@ def pilih_anak():
         t.baris()
         t.penutup()
         while True:
-            jawab = t.tanya("\nPilih nomor (0 = kembali): ")
+            jawab = tanya("\nPilih nomor (1-6): ")
             if jawab == "0":
                 return None
             if jawab.isdigit() and 1 <= int(jawab) <= len(terdaftar):
@@ -36,7 +44,7 @@ def pilih_anak():
     t.baris()
     t.penutup()
     while True:
-        nama = t.tanya("\nMasukkan nama kamu (0 = kembali): ")
+        nama = tanya("\nMasukkan nama kamu: ")
         if nama == "0":
             return None
         if nama == "":
@@ -54,8 +62,8 @@ def menu_anak(nama):
         t.clear_terminal()
         beranda.tampilkan(nama)
         t.menu_bawah("1. Beranda", "2. Laporan", "3. Notifikasi")
-        t.menu_bawah("4. Misi", "5. Aktivitas", "6. Level", "0. Kembali")
-        pilihan = t.tanya("\nPilih menu (0-6): ")
+        t.menu_bawah("4. Misi", "5. Aktivitas", "6. Level")
+        pilihan = tanya("\nPilih menu (1-6): ")
 
         if pilihan == "1":
             # Beranda ditampilkan setiap kali loop dimulai.
@@ -70,8 +78,6 @@ def menu_anak(nama):
             aktivitas.tampil_menu(nama)
         elif pilihan == "6":
             level.tampilkan(nama)
-        elif pilihan in ("0", ""):
-            return
         else:
             t.pesan("Pilihan tidak valid!")
             t.tekan_enter()
