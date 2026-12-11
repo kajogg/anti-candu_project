@@ -11,3 +11,6 @@
 10|te|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
 11|te|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
 12|te|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
+13|Fadli|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
+14|Fadli|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
+15|Fadli|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
