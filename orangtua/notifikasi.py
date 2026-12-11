@@ -30,7 +30,7 @@ def baca_semua_notif():
 
             if len(data) >= 6:      # hanya ambil baris yang lengkap (6 kolom)
                 semua.append(data)
-    return semua  
+    return semua
 
 def tulis_semua_notif(semua):
     # mode "w" = menimpa isi file dengan data terbaru
@@ -52,10 +52,46 @@ def tambah_notifikasi(untuk, pesan, jenis):
     # ambil 16 huruf pertama saja: "2026-12-09 21:31"
     waktu = str(datetime.now())[:16]
     data_baru = [str(id_baru), untuk, pesan, "belum", waktu, jenis]
-    
+
     # mode "a" = append, menambah di baris paling bawah
     with open(FILE_NOTIF, "a", encoding="utf-8") as file:
         file.write(" | ".join(data_baru) + "\n")
+
+def sudah_ada_hari_ini(awalan, jenis):
+    # Supaya peringatan yang sama tidak dibuat berulang dalam satu hari
+    hari_ini = str(datetime.now())[:10]
+    for notif in baca_semua_notif():
+        if (notif[1] == "ortu" and notif[5] == jenis
+                and notif[4][:10] == hari_ini and notif[2].startswith(awalan)):
+            return True
+    return False
+
+def periksa_batas(id_keluarga):
+    # Dipanggil dari Beranda: buat peringatan 80% / batas penuh
+    # import di dalam fungsi supaya tidak terjadi circular import
+    from orangtua.laporan import (
+        baca_anak_keluarga, baca_penggunaan, ambil_tanggal, hitung_total,
+    )
+    hari_ini = str(datetime.now())[:10]
+
+    for anak in baca_anak_keluarga(id_keluarga):
+        total = hitung_total(ambil_tanggal(baca_penggunaan(anak["id"]), hari_ini))
+        batas = anak["batas"]
+
+        if batas <= 0 or total * 100 < batas * 80:
+            continue
+
+        if total >= batas:
+            jenis = "batas"
+            awalan = anak["nama"] + " sudah mencapai "
+            pesan = awalan + "batas harian"
+        else:
+            jenis = "peringatan"
+            awalan = anak["nama"] + " sudah "
+            pesan = awalan + str(round(total / batas * 100)) + "% dari batas harian"
+
+        if not sudah_ada_hari_ini(awalan, jenis):
+            tambah_notifikasi("ortu", pesan, jenis)
 
 def jumlah_belum_dibaca():
     # Dipakai Beranda
@@ -82,13 +118,13 @@ WARNA_AVATAR = [ORANYE, HIJAU, UNGU]
 def simbol_jenis(jenis):
     # ikon di sisi kanan kartu
     if jenis == "peringatan":
-        return "(!)"     
+        return "(!)"
     elif jenis == "istirahat":
         return "(~)"
     elif jenis == "tidur":
-        return "(Z)"   
+        return "(Z)"
     elif jenis == "batas":
-        return "(P)"    
+        return "(P)"
     else:
         return "(i)"
 

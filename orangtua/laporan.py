@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 
 from umum.login import clear_terminal
 from umum import tampilan as ui
+from umum.data_helper import baca_data
+from orangtua.menu_aturan import BATAS_DEFAULT
 
 # Alamat file data (di folder data/ pada project)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,10 +15,6 @@ LEBAR = 58
 HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
 KATEGORI = ["edukasi", "produktif", "sosial", "hiburan", "game", "lainnya"]
 TAB = ["Hari Ini", "7 Hari"]
-
-# Batas harian (menit) dipakai kalau batas anak belum bisa dibaca.
-# Lihat fungsi ambil_batas(): sambungkan ke aturan.txt di sana.
-BATAS_BAWAAN = 120
 
 # Jadwal bawaan, dihitung dalam menit sejak jam 00:00.
 # Nanti bisa diganti kalau halaman Aturan sudah menyimpan jadwal ke file.
@@ -74,9 +72,30 @@ def baca_anak_keluarga(id_keluarga):
     return hasil
 
 def ambil_batas(id_anak):
-    # TODO: baca batas harian anak dari aturan.txt kalau formatnya sudah pasti.
-    # Sementara memakai batas bawaan supaya laporan tetap bisa tampil.
-    return BATAS_BAWAAN
+    # Batas harian (menit) dari aturan.txt, aturannya sama dengan Beranda
+    hari_ini = HARI[datetime.now().weekday()].lower()
+    total = 0
+    ada = False
+
+    for k in baca_data("aturan.txt"):
+        if len(k) < 5 or k[0] != str(id_anak) or "batas" not in k[1].lower():
+            continue
+
+        hari = k[4].lower()
+        if hari not in ("", "-", "setiap hari", "semua") and hari_ini not in hari:
+            continue
+
+        try:
+            mulai = jam_ke_menit(k[2])
+            selesai = jam_ke_menit(k[3])
+        except ValueError:
+            continue
+
+        if selesai > mulai:
+            total += selesai - mulai
+            ada = True
+
+    return total if ada else BATAS_DEFAULT
 
 def baca_penggunaan(id_anak):
     # Mengambil semua sesi pemakaian milik satu anak
@@ -301,27 +320,18 @@ def tampilkan_tab(aktif):
 
     for nama in TAB:
         if nama == aktif:
-            teks += ui.warna(
-                "[" + nama + "]",
-                ui.ORANYE,
-                tebal=True
-            ) + "   "
+            teks += ui.warna("[" + nama + "]", ui.ORANYE, tebal=True) + "   "
         else:
-            teks += ui.warna(
-                nama,
-                ui.UNGU
-            ) + "       "
+            teks += ui.warna(nama, ui.UNGU) + "       "
 
     baris(teks)
 
 
 def label_jam():
-    baris(
-        ui.warna(
-            "     00          06          12          18          24",
-            ui.UNGU
-        )
-    )
+    baris(ui.warna(
+        "     00          06          12          18          24",
+        ui.UNGU
+    ))
 
 
 def grafik_per_jam(per_jam, tinggi=4):
@@ -334,10 +344,7 @@ def grafik_per_jam(per_jam, tinggi=4):
         teks = "     "
 
         for nilai in per_jam:
-            if nilai > 0 and (
-                nilai / maks * tinggi >= level - 0.5
-                or level == 1
-            ):
+            if nilai > 0 and (nilai / maks * tinggi >= level - 0.5 or level == 1):
                 teks += ui.warna("█ ", ui.UNGU)
             elif level == 1:
                 teks += ui.warna("_ ", ui.BIRU)
@@ -362,12 +369,10 @@ def grafik_7_hari(total_harian, label, batas, tinggi=5):
 
         for nilai in total_harian:
             if nilai / skala * tinggi >= level - 0.5 and nilai > 0:
-
                 if nilai > batas:
                     teks += ui.warna("▒▒▒  ", ui.ORANYE)
                 else:
                     teks += ui.warna("███  ", ui.HIJAU)
-
             elif level == level_batas:
                 teks += ui.warna("---  ", ui.BIRU)
             else:
@@ -412,20 +417,16 @@ def layar_hari_ini(anak, semua_sesi):
     batas = anak["batas"]
     persen = round(total / batas * 100) if batas else 0
 
-    per_kategori = urutkan_kategori(
-        hitung_per_kategori(sesi)
-    )
+    per_kategori = urutkan_kategori(hitung_per_kategori(sesi))
 
     if persen >= 100:
         status = "Melewati batas"
         keterangan = "Lewat " + format_durasi(total - batas)
         warna_status = ui.ORANYE
-
     elif persen >= 80:
         status = "Hampir batas"
         keterangan = "Sisa " + format_durasi(batas - total)
         warna_status = ui.ORANYE
-
     else:
         status = "Aman"
         keterangan = "Sisa " + format_durasi(batas - total)
@@ -439,22 +440,14 @@ def layar_hari_ini(anak, semua_sesi):
         + " / "
         + ui.warna(format_durasi(batas), ui.UNGU)
         + "   "
-        + ui.warna(
-            "(" + str(persen) + "%)",
-            ui.warna_persen(persen),
-            tebal=True
-        )
+        + ui.warna("(" + str(persen) + "%)", ui.warna_persen(persen), tebal=True)
         + "   "
         + ui.warna(status, warna_status, tebal=True)
     )
 
     baris("  [" + progress_bar(persen) + "]")
 
-    kiri = "  " + ui.warna(
-        str(len(per_kategori)) + " kategori",
-        ui.UNGU
-    )
-
+    kiri = "  " + ui.warna(str(len(per_kategori)) + " kategori", ui.UNGU)
     kanan = ui.warna(keterangan, warna_status) + "  "
 
     baris(kiri.ljust(LEBAR - len(kanan)) + kanan)
@@ -476,25 +469,14 @@ def layar_hari_ini(anak, semua_sesi):
         )
 
     if len(per_kategori) == 0:
-        baris(
-            ui.warna(
-                "  Belum ada pemakaian hari ini.",
-                ui.ORANYE
-            )
-        )
+        baris(ui.warna("  Belum ada pemakaian hari ini.", ui.ORANYE))
 
     garis()
 
     # Bagian yang membutuhkan jam mulai
     if len(sesi) > 0 and not punya_jam(sesi):
-        baris(ui.warna(
-            "  Rincian per jam belum tersedia",
-            ui.ORANYE
-        ))
-        baris(ui.warna(
-            "  (data pemakaian belum mencatat jam mulai).",
-            ui.UNGU
-        ))
+        baris(ui.warna("  Rincian per jam belum tersedia", ui.ORANYE))
+        baris(ui.warna("  (data pemakaian belum mencatat jam mulai).", ui.UNGU))
         garis()
         return
 
@@ -522,10 +504,7 @@ def layar_hari_ini(anak, semua_sesi):
 
     baris(
         "  Waktu tenang: "
-        + ui.warna(
-            str(hitung_pelanggaran_tenang(sesi)) + " pelanggaran",
-            ui.ORANYE
-        )
+        + ui.warna(str(hitung_pelanggaran_tenang(sesi)) + " pelanggaran", ui.ORANYE)
     )
 
     garis()
@@ -585,10 +564,7 @@ def layar_7_hari(anak, semua_sesi):
 
     if len(sesi_7) == 0:
         baris()
-        baris(ui.warna(
-            "  Belum ada data pemakaian 7 hari terakhir.",
-            ui.ORANYE
-        ))
+        baris(ui.warna("  Belum ada data pemakaian 7 hari terakhir.", ui.ORANYE))
         baris()
         garis()
         return
@@ -601,9 +577,7 @@ def layar_7_hari(anak, semua_sesi):
         baris(
             "  Jam tersibuk: "
             + ui.warna(
-                format_jam(sibuk * 60)
-                + "-"
-                + format_jam((sibuk + 1) * 60),
+                format_jam(sibuk * 60) + "-" + format_jam((sibuk + 1) * 60),
                 ui.ORANYE,
                 tebal=True
             )
@@ -617,28 +591,16 @@ def layar_7_hari(anak, semua_sesi):
             "  Mulai: "
             + ui.warna(format_jam(jam_pertama(sesi_7)), ui.HIJAU)
             + "   Malam: "
-            + ui.warna(
-                format_durasi(hitung_malam(sesi_7)),
-                ui.UNGU
-            )
+            + ui.warna(format_durasi(hitung_malam(sesi_7)), ui.UNGU)
             + "   Tenang: "
-            + ui.warna(
-                str(hitung_pelanggaran_tenang(sesi_7)) + "x",
-                ui.ORANYE
-            )
+            + ui.warna(str(hitung_pelanggaran_tenang(sesi_7)) + "x", ui.ORANYE)
         )
 
         garis()
 
     else:
-        baris(ui.warna(
-            "  Jam tersibuk belum tersedia",
-            ui.ORANYE
-        ))
-        baris(ui.warna(
-            "  (data pemakaian belum mencatat jam mulai).",
-            ui.UNGU
-        ))
+        baris(ui.warna("  Jam tersibuk belum tersedia", ui.ORANYE))
+        baris(ui.warna("  (data pemakaian belum mencatat jam mulai).", ui.UNGU))
         garis()
 
     # Persentase kategori
@@ -683,18 +645,13 @@ def pilih_anak(anak_list):
         garis()
 
         pilihan = input(
-            "\n" + ui.warna(
-                "Pilih anak (nomor), Enter untuk kembali: ",
-                ui.UNGU
-            )
+            "\n" + ui.warna("Pilih anak (nomor), Enter untuk kembali: ", ui.UNGU)
         ).strip()
 
         if pilihan == "":
             return None
-
         elif pilihan.isdigit() and 1 <= int(pilihan) <= len(anak_list):
             return anak_list[int(pilihan) - 1]
-
         else:
             print(ui.warna("Pilihan tidak valid!", ui.ORANYE, tebal=True))
             input(ui.warna("Tekan Enter untuk lanjut...", ui.UNGU))
@@ -721,13 +678,7 @@ def tampilkan_laporan(id_keluarga):
 
         semua_sesi = baca_penggunaan(anak["id"])
 
-        judul(
-            " <- Laporan - "
-            + anak["nama"]
-            + " ("
-            + str(anak["umur"])
-            + " th)"
-        )
+        judul(" <- Laporan - " + anak["nama"] + " (" + str(anak["umur"]) + " th)")
 
         tampilkan_tab(aktif)
         garis()
@@ -742,28 +693,16 @@ def tampilkan_laporan(id_keluarga):
         else:
             prompt = "\nPilih tab (1-2), Enter untuk kembali: "
 
-        pilihan = input(
-            ui.warna(prompt, ui.UNGU)
-        ).strip()
+        pilihan = input(ui.warna(prompt, ui.UNGU)).strip()
 
         if pilihan == "":
             return
-
         elif pilihan == "1":
             aktif = "Hari Ini"
-
         elif pilihan == "2":
             aktif = "7 Hari"
-
         elif pilihan == "3" and len(anak_list) > 1:
             anak = pilih_anak(anak_list)
-
         else:
-            print(
-                ui.warna(
-                    "Pilihan tidak valid!",
-                    ui.ORANYE,
-                    tebal=True
-                )
-            )
+            print(ui.warna("Pilihan tidak valid!", ui.ORANYE, tebal=True))
             input(ui.warna("Tekan Enter untuk lanjut...", ui.UNGU))
