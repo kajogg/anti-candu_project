@@ -126,7 +126,7 @@ def format_durasi(menit):
 def progress_bar(persen, panjang=24):
     if persen >  100:
         persen = 100
-    if persen < 100:
+    if persen < 0:
         persen = 0
 
     isi = round(persen / 100 * panjang)     # banyaknya kotak terisi
