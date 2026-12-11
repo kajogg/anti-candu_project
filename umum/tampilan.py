@@ -72,46 +72,74 @@ def label_persen(persen):
 
 # ---------- Kotak ----------
 
-def _garis_kotak(isian):
-    print(warna("|" + isian * LEBAR + "|", BIRU))
+# Karakter garis ganda (menyambung, tanpa putus)
+_TL, _TR, _BL, _BR = "╔", "╗", "╚", "╝"
+_H, _V = "═", "║"
+_ML, _MR = "╠", "╣"
+
+_terbuka = False  # True jika sedang berada di dalam kotak
 
 
-def garis():
-    _garis_kotak("-")
+def _cetak_garis(kiri, tengah, kanan):
+    print(warna(kiri + tengah * LEBAR + kanan, BIRU))
+
+
+def atas():
+    global _terbuka
+    _cetak_garis(_TL, _H, _TR)
+    _terbuka = True
+
+
+def pemisah():
+    """Garis pemisah di tengah kotak (bersambung ke sisi kiri & kanan)."""
+    _cetak_garis(_ML, _H, _MR)
+
+
+def bawah():
+    global _terbuka
+    _cetak_garis(_BL, _H, _BR)
+    _terbuka = False
 
 
 def garis_tebal():
-    _garis_kotak("=")
+    """Otomatis: membuka kotak jika tertutup, menutup jika terbuka."""
+    bawah() if _terbuka else atas()
+
+
+def garis():
+    garis_tebal()
 
 
 def baris(teks=""):
     """Cetak satu baris di dalam kotak. Teks yang kepanjangan dipotong."""
     teks = potong(str(teks), LEBAR)
     isi = teks + " " * (LEBAR - panjang_tampil(teks))
-    sisi = warna("|", BIRU)
+    sisi = warna(_V, BIRU)
     print(sisi + isi + sisi)
 
 
 def judul(teks, subjudul=""):
-    """Header kotak dengan garis tebal di atas dan bawah."""
-    garis_tebal()
-    baris(warna(f"  {teks}", BIRU, tebal=True))
+    """Header kotak sendiri, teks di tengah."""
+    def tengah(t):
+        kiri = (LEBAR - panjang_tampil(t)) // 2
+        return " " * kiri + t
+
+    atas()
+    baris(tengah(warna(teks, HIJAU, tebal=True)))
     if subjudul:
-        baris(warna(f"  {subjudul}", ORANYE))
-    garis_tebal()
+        baris(tengah(warna(subjudul, ORANYE)))
+    bawah()
 
 
 def pesan_kotak(teks, simbol="*"):
     """Pesan singkat di dalam kotak. '*' hijau, simbol lain oranye."""
     kode = HIJAU if simbol == "*" else ORANYE
-    garis()
+    atas()
     baris(warna(f"  [{simbol}] {teks}", kode, tebal=True))
-    garis()
-
+    bawah()
 
 def jeda(teks="Tekan Enter untuk kembali..."):
     input("\n" + warna(teks, UNGU))
-
 
 # ---------- Format ----------
 

@@ -19,7 +19,9 @@ from umum.data_helper import (
     baca_data, perbarui_baris, ambil_keluarga, ubah_pin, pin_valid, catat_log,
 )
 from umum.login import cek_exit, clear_terminal, verifikasi_pin, MAKS_PERCOBAAN
-from umum.tampilan import judul, baris, garis, garis_tebal, jeda, pesan_kotak, format_durasi
+from umum.tampilan import (
+    judul, baris, atas, bawah, pemisah, jeda, pesan_kotak, format_durasi,
+)
 
 MAKS_RIWAYAT = 10  # jumlah baris riwayat terbaru yang ditampilkan
 
@@ -122,19 +124,20 @@ def info_orangtua(id_keluarga):
 
         clear_terminal()
         judul("Info Orang Tua")
+        atas()
         baris()
         baris(f"  ID keluarga    : {keluarga['id']}")
         baris(f"  Nama keluarga  : {keluarga['nama']}")
         baris(f"  Email          : {email}")
         baris(f"  PIN            : {pin}")
         baris()
-        garis()
+        pemisah()
         baris("  Ringkasan")
         baris(f"  Profil anak terdaftar : {jumlah_anak}")
         baris()
-        garis()
+        pemisah()
         baris("  [T] Tampilkan/sembunyikan PIN    [Enter] Kembali")
-        garis()
+        bawah()
 
         pilihan = tanya("\nPilihan: ").lower()
         if pilihan == "t":
@@ -157,6 +160,7 @@ def info_orangtua(id_keluarga):
 
 def tampilkan_privasi():
     judul("Privasi Data")
+    atas()
     baris()
     baris("  - Semua data disimpan lokal di perangkat ini,")
     baris("    dalam file .txt di folder data/.")
@@ -166,7 +170,7 @@ def tampilkan_privasi():
     baris("  - PIN tersimpan apa adanya di keluarga.txt, jadi")
     baris("    jaga akses ke folder data/ agar tetap aman.")
     baris()
-    garis()
+    bawah()
 
 
 def lihat_riwayat(id_keluarga, nama_file):
@@ -180,15 +184,18 @@ def lihat_riwayat(id_keluarga, nama_file):
     else:
         judul("Riwayat Notifikasi", f"{len(terbaru)} dari {len(data)} notifikasi terbaru")
 
+    atas()
     if not terbaru:
         baris()
         baris("  Belum ada data riwayat.")
         baris()
-        garis()
+        bawah()
         jeda()
         return
 
-    for k in terbaru:
+    for i, k in enumerate(terbaru):
+        if i > 0:
+            pemisah()
         if nama_file == "log_perubahan.txt":
             # id|kategori|keterangan|pelaku|waktu
             baris(f"  {k[4][:16]}  [{k[1]}]")
@@ -199,11 +206,11 @@ def lihat_riwayat(id_keluarga, nama_file):
             tanda = " " if sudah else "*"
             baris(f"  {tanda} {k[4][:16]}  ({k[1]})")
             baris(f"    {k[2]}")
-        garis()
 
     if nama_file == "notifikasi.txt":
+        pemisah()
         baris("  * = belum dibaca")
-        garis()
+    bawah()
     jeda()
 
 
@@ -213,13 +220,14 @@ def bersihkan_riwayat(id_keluarga, pelaku):
 
     clear_terminal()
     judul("Bersihkan Riwayat")
+    atas()
     baris()
     baris("  1. Riwayat perubahan")
     baris("  2. Riwayat notifikasi")
     baris("  3. Keduanya")
     baris("  0. Batal")
     baris()
-    garis()
+    bawah()
 
     pilihan = tanya("\nPilih (0-3): ")
     target = {
@@ -278,11 +286,12 @@ def menu_privasi(id_keluarga):
     while True:
         clear_terminal()
         tampilkan_privasi()
+        atas()
         baris("  1. Lihat riwayat perubahan")
         baris("  2. Lihat riwayat notifikasi")
         baris("  3. Bersihkan riwayat")
         baris("  0. Kembali")
-        garis()
+        bawah()
 
         pilihan = tanya("\nPilih (0-3): ")
         if pilihan == "1":
@@ -373,16 +382,17 @@ def menu_mode(id_keluarga):
 
         clear_terminal()
         judul("Mode Orang Tua")
+        atas()
         baris()
         baris("  Status       : AKTIF")
         baris(f"  Aktif sejak  : {sejak}")
         baris(f"  Lama sesi    : {durasi}")
         baris()
-        garis()
+        pemisah()
         baris("  1. Kunci Mode Orang Tua (kembali ke login)")
         baris("  2. Keluar dari aplikasi")
         baris("  0. Kembali ke menu profil")
-        garis()
+        bawah()
 
         pilihan = tanya("\nPilih (0-2): ")
 
@@ -426,14 +436,14 @@ def menu_profil(id_keluarga, nama_keluarga):
 
         clear_terminal()
         judul("Profil", f"Keluarga {nama_keluarga}")
+        atas()
         baris()
         baris("  1. Info orang tua")
         baris("  2. Privasi dan riwayat")
         baris("  3. Ubah PIN")
-        baris("  4. Mode Orang Tua / Keluar")
         baris("  0. Kembali ke menu utama")
         baris()
-        garis()
+        bawah()
 
         pilihan = tanya("\nPilih (0-4): ")
 
@@ -443,9 +453,6 @@ def menu_profil(id_keluarga, nama_keluarga):
             menu_privasi(id_keluarga)
         elif pilihan == "3":
             menu_ubah_pin(id_keluarga)
-        elif pilihan == "4":
-            if menu_mode(id_keluarga) == "logout":
-                return "logout"
         elif pilihan == "0":
             return None
         else:
