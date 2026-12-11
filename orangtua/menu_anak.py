@@ -104,11 +104,11 @@ def pilih_anak(anak_list, keterangan):
         jeda()
         return None
 
-    print(f"\n{keterangan} (nomor / ID, 0 = batal)")
+    print(f"\n{keterangan} (nomor / ID, Enter = batal)")
     pilihan = input("Pilih: ").strip()
     cek_exit(pilihan)
 
-    if pilihan == "0":
+    if pilihan == "":
         return None
 
     if pilihan.isdigit() and 1 <= int(pilihan) <= len(anak_list):
@@ -298,7 +298,7 @@ def tampilkan_menu_anak(id_keluarga):
     baris("  2. Tambah anak")
     baris("  3. Detail anak")
     baris("  4. Checklist kelengkapan profil")
-    baris("  0. Kembali ke beranda")
+    baris("  Enter. Kembali ke beranda")
     baris()
     bawah()
 
@@ -316,10 +316,10 @@ def menu_anak(id_keluarga):
         clear_terminal()
         tampilkan_menu_anak(id_keluarga)
 
-        pilihan = input("\nPilih menu (0-4): ").strip()
+        pilihan = input("\nPilih menu (1-4, Enter = kembali): ").strip()
         cek_exit(pilihan)
 
-        if pilihan == "0":
+        if pilihan == "":
             return
         elif pilihan in aksi:
             aksi[pilihan](id_keluarga)

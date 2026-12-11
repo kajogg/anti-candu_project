@@ -225,18 +225,18 @@ def bersihkan_riwayat(id_keluarga, pelaku):
     baris("  1. Riwayat perubahan")
     baris("  2. Riwayat notifikasi")
     baris("  3. Keduanya")
-    baris("  0. Batal")
+    baris("  Enter. Kembali ke beranda")
     baris()
     bawah()
 
-    pilihan = tanya("\nPilih (0-3): ")
+    pilihan = tanya("\nPilih (1-3, Enter = kembali): ")
     target = {
         "1": ["log_perubahan.txt"],
         "2": ["notifikasi.txt"],
         "3": ["log_perubahan.txt", "notifikasi.txt"],
     }.get(pilihan)
 
-    if pilihan == "0":
+    if pilihan == "":
         return
     if target is None:
         print("\nPilihan tidak valid!")
@@ -290,17 +290,17 @@ def menu_privasi(id_keluarga):
         baris("  1. Lihat riwayat perubahan")
         baris("  2. Lihat riwayat notifikasi")
         baris("  3. Bersihkan riwayat")
-        baris("  0. Kembali")
+        baris("  Enter. Kembali ke beranda")
         bawah()
 
-        pilihan = tanya("\nPilih (0-3): ")
+        pilihan = tanya("\nPilih (1-3, Enter = kembali): ")
         if pilihan == "1":
             lihat_riwayat(id_keluarga, "log_perubahan.txt")
         elif pilihan == "2":
             lihat_riwayat(id_keluarga, "notifikasi.txt")
         elif pilihan == "3":
             bersihkan_riwayat(id_keluarga, pelaku)
-        elif pilihan == "0":
+        elif pilihan == "":
             return
         else:
             print("\nPilihan tidak valid!")
@@ -391,10 +391,10 @@ def menu_mode(id_keluarga):
         pemisah()
         baris("  1. Kunci Mode Orang Tua (kembali ke login)")
         baris("  2. Keluar dari aplikasi")
-        baris("  0. Kembali ke menu profil")
+        baris("  Enter. Kembali ke beranda")
         bawah()
 
-        pilihan = tanya("\nPilih (0-2): ")
+        pilihan = tanya("\nPilih (1-2, Enter = kembali): ")
 
         if pilihan == "1":
             catat_log("Sesi", "Mode Orang Tua dikunci", pelaku)
@@ -411,7 +411,7 @@ def menu_mode(id_keluarga):
                 cek_exit("exit")  # mencetak pesan penutup lalu keluar bersih
             # jika n: tetap di menu ini
 
-        elif pilihan == "0":
+        elif pilihan == "":
             return None
 
         else:
@@ -441,11 +441,11 @@ def menu_profil(id_keluarga, nama_keluarga):
         baris("  1. Info orang tua")
         baris("  2. Privasi dan riwayat")
         baris("  3. Ubah PIN")
-        baris("  0. Kembali ke menu utama")
+        baris("  Enter. Kembali ke beranda")
         baris()
         bawah()
 
-        pilihan = tanya("\nPilih (0-4): ")
+        pilihan = tanya("\nPilih (1-3, Enter = kembali): ")
 
         if pilihan == "1":
             info_orangtua(id_keluarga)
@@ -453,7 +453,7 @@ def menu_profil(id_keluarga, nama_keluarga):
             menu_privasi(id_keluarga)
         elif pilihan == "3":
             menu_ubah_pin(id_keluarga)
-        elif pilihan == "0":
+        elif pilihan == "":
             return None
         else:
             print("\nPilihan tidak valid!")

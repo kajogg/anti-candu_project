@@ -1,24 +1,3 @@
-"""
-Menu Aturan orang tua.
-
-Per anak:
-  - Batas harian   : tombol + / - (langkah LANGKAH menit, rentang BATAS_MIN..BATAS_MAKS)
-  - Aturan Tidur, Tenang, Sekolah, Belajar, Ibadah:
-        jam mulai-selesai (HH:MM), hari (checkbox), pengecualian
-
-Semua perubahan ditulis ke data/aturan.txt hanya setelah:
-    ringkasan -> "Simpan perubahan?" (y/n) -> verifikasi PIN keluarga
-lalu dicatat ke data/log_perubahan.txt.
-
-Format baris aturan.txt: id_anak|jenis_aturan|jam_mulai|jam_selesai|hari|pengecualian
-Batas harian disimpan sebagai satu baris:
-    id_anak|Batas|00:00|<durasi sebagai HH:MM>|Setiap hari|-
-(format ini yang dibaca batas_harian() di metodeOrangtua.py, jadi beranda
-otomatis ikut berubah).
-
-Dipanggil dari metodeOrangtua.py:
-    menu_aturan(id_keluarga, nama_keluarga)
-"""
 import re
 
 from umum.data_helper import (
@@ -422,17 +401,17 @@ def menu_aturan_anak(id_keluarga, anak):
             ringkas = f"{aturan['mulai']}-{aturan['selesai']}  {aturan['hari']}" if aturan else "belum diatur"
             baris(f"  {nomor}. {jenis.ljust(8)}    : {ringkas}")
         baris()
-        baris("  0. Kembali (pilih anak lain)")
+        baris("  Enter. Kembali ke beranda")
         baris()
         bawah()
 
-        pilihan = tanya("\nPilih (0-6): ")
+        pilihan = tanya("\nPilih (1-6, Enter = kembali): ")
 
         if pilihan == "1":
             edit_batas(id_keluarga, anak)
         elif pilihan in ("2", "3", "4", "5", "6"):
             edit_aturan(id_keluarga, anak, JENIS_ATURAN[int(pilihan) - 2])
-        elif pilihan == "0":
+        elif pilihan == "":
             return
         else:
             print("\nPilihan tidak valid!")
@@ -461,13 +440,13 @@ def menu_aturan(id_keluarga, nama_keluarga):
         for i, a in enumerate(anak_list, start=1):
             baris(f"  {i}. {a['nama']} ({a['usia']} th)")
         baris()
-        baris("  0. Kembali ke menu utama")
+        baris("  Enter. Kembali ke beranda")
         baris()
         bawah()
 
-        pilihan = tanya(f"\nPilih (0-{len(anak_list)}): ")
+        pilihan = tanya(f"\nPilih (1-{len(anak_list)}, Enter = kembali): ")
 
-        if pilihan == "0":
+        if pilihan == "":
             return
         if pilihan.isdigit() and 1 <= int(pilihan) <= len(anak_list):
             menu_aturan_anak(id_keluarga, anak_list[int(pilihan) - 1])
