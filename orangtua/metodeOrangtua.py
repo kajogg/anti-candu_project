@@ -4,6 +4,7 @@ from umum.register import register
 from orangtua.beranda import tampilkan_beranda
 from orangtua.notifikasi import tampilkan_notifikasi, jumlah_belum_dibaca
 from orangtua.catatan_perubahan import tampilkan_catatan
+from orangtua.laporan import tampilkan_laporan
 
 
 def tampilkan_menu():
@@ -27,7 +28,9 @@ def menu_utama(username):
             tampilkan_notifikasi()
         elif pilihan.lower() == "c":
             tampilkan_catatan()
-        elif pilihan in ("2", "3", "4", "5"):
+        elif pilihan == "3":
+            tampilkan_laporan(username)
+        elif pilihan in ("2", "4", "5"):
             print("\nMenu ini belum tersedia.")
             input("Tekan Enter untuk kembali...")
         else:
