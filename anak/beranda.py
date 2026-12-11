@@ -1,4 +1,4 @@
-"""Beranda / Hari Ini untuk Mode Anak (bagian Liandra)."""
+"""Beranda / Hari Ini untuk Mode Anak """
 from anak import datastore as ds
 from anak import level
 from anak import misi as ui
