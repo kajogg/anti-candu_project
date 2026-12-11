@@ -2,6 +2,7 @@ import os
 from datetime import datetime
 
 from umum.login import clear_terminal
+from umum import tampilan as ui
 
 # Alamat file data: anti-candu_project/data/log_perubahan.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -57,73 +58,113 @@ def tambah_log(kategori, keterangan, pelaku="Ayah/Bunda"):
 # -------------- Helper tampilan ----------------
 
 def garis():
-    print("|" + "-" * LEBAR + "|")
+    ui.garis()
+
 
 def baris(teks=""):
-    print("|" + teks.ljust(LEBAR) + "|")
+    ui.baris(teks)
+
 
 def tanggal_pendek(waktu_teks):
     # "2026-11-20 19:02" -> "20 Nov"
     tanggal = int(waktu_teks[8:10])
     bulan = int(waktu_teks[5:7])
-    return str(tanggal) + " " + BULAN[bulan -1]     #list mulai dari index 0, jadi bulan -1
+
+    return str(tanggal) + " " + BULAN[bulan - 1]
+
 
 def tanggal_jam(waktu_teks):
-    # "2026-11-14 19:02" -> "14 Nov, 19:02"
     return tanggal_pendek(waktu_teks) + ", " + waktu_teks[11:16]
 
+
 def simbol_log(kategori, keterangan):
-    # ikon di sisi kiri tiap catatan
     if kategori == "PIN":
-        return "(K)"    # gembok / kunci
+        return "(K)"
     elif kategori == "Anak":
         return "(A)"
     else:
-        # kategori Aturan: lihat kata di keterangannya
         if "tidur" in keterangan:
-            return "(Z)"    # bulan
+            return "(Z)"
         elif "Dukungan" in keterangan:
-            return "(<3)"   # hati
+            return "(<3)"
         else:
-            return "(=)"    # garis tiga (aturan biasa)
+            return "(=)"
+
+
+def warna_kategori(kategori):
+    if kategori == "PIN":
+        return ui.UNGU
+    elif kategori == "Anak":
+        return ui.HIJAU
+    elif kategori == "Aturan":
+        return ui.ORANYE
+    else:
+        return ui.BIRU
+
 
 def tampilkan_tab(aktif):
-    teks = " "
+    teks = "  "
+
     for i in range(len(FILTER)):
         nama = FILTER[i]
+
         if nama == aktif:
-            teks = teks + "[" + str(i + 1) + " " + nama + "]  "
+            teks += ui.warna(
+                "[" + str(i + 1) + " " + nama + "]",
+                ui.ORANYE,
+                tebal=True
+            ) + "  "
         else:
-            teks = teks + " " + str(i + 1) + " " + nama + "   "
+            teks += ui.warna(
+                str(i + 1) + " " + nama,
+                ui.UNGU
+            ) + "   "
+
     baris(teks)
 
 # -------------- Cuplikan untuk Beranda ----------------
 
 def tampilkan_cuplikan(jumlah=2):
-    # Kartu kecil "Catatan Perubahan" di Beranda 
     semua = baca_semua_log()
-    semua.reverse()     # terbaru di depan
+    semua.reverse()
 
-    baris("  Catatan Perubahan             Lihat semua (C)")
+    kiri = "  Catatan Perubahan"
+    kanan = "Lihat semua (C)  "
 
-    if len(semua)  == 0:
-        baris("  Belum ada catatan.")
+    spasi = LEBAR - len(kiri) - len(kanan)
+
+    baris(
+        ui.warna(kiri, ui.BIRU, tebal=True)
+        + " " * max(1, spasi)
+        + ui.warna(kanan, ui.ORANYE, tebal=True)
+    )
+
+    if len(semua) == 0:
+        baris(
+            ui.warna("  Belum ada catatan.", ui.UNGU)
+        )
         return
 
-    batas = jumlah
-    if len(semua) < jumlah:
-        batas = len(semua)
+    batas = min(jumlah, len(semua))
 
     for i in range(batas):
         log = semua[i]
-        kiri = " " + log[2][:38]
+
+        kiri = "  " + log[2][:38]
         kanan = tanggal_pendek(log[4]) + " "
-        baris(kiri.ljust(LEBAR - len(kanan)) + kanan)
+
+        spasi = LEBAR - len(kiri) - len(kanan)
+
+        baris(
+            ui.warna(kiri, ui.HIJAU)
+            + " " * max(1, spasi)
+            + ui.warna(kanan, ui.ORANYE)
+        )
 
 # -------------- Layar Catatan Perubahan ----------------
 
 def tampilkan_catatan():
-    aktif = "Semua"     # tab yang sedang dipilih
+    aktif = "Semua"
 
     while True:
         clear_terminal()
@@ -131,23 +172,30 @@ def tampilkan_catatan():
 
         # Ambil catatan sesuai tab yang aktif
         hasil = []
+
         for log in semua:
             if aktif == "Semua" or log[1] == aktif:
                 hasil.append(log)
 
-        hasil.reverse()     # terbaru di atas
+        hasil.reverse()
 
-        print("|" + "=" * LEBAR + "|")
-        baris(" <- Catatan Perubahan")
-        print("|" + "=" * LEBAR + "|")
+        # Header
+        ui.judul(" <- Catatan Perubahan")
+
         tampilkan_tab(aktif)
         garis()
 
         if len(hasil) == 0:
             baris()
-            baris("  Belum ada catatan.")
+            baris(
+                ui.warna(
+                    "  Belum ada catatan.",
+                    ui.ORANYE
+                )
+            )
             baris()
             garis()
+
         else:
             for log in hasil:
                 kategori = log[1]
@@ -156,17 +204,63 @@ def tampilkan_catatan():
                 waktu = log[4]
 
                 simbol = simbol_log(kategori, keterangan)
+                warna = warna_kategori(kategori)
 
-                baris(" " + simbol.ljust(5) + keterangan[:48])
-                baris("      " + tanggal_jam(waktu) + " - oleh " + pelaku)
+                # Baris keterangan perubahan
+                baris(
+                    " "
+                    + ui.warna(
+                        simbol.ljust(5),
+                        warna,
+                        tebal=True
+                    )
+                    + ui.warna(
+                        keterangan[:48],
+                        ui.BIRU
+                    )
+                )
+
+                # Baris tanggal dan pelaku
+                baris(
+                    "      "
+                    + ui.warna(
+                        tanggal_jam(waktu),
+                        ui.ORANYE
+                    )
+                    + ui.warna(" - oleh ", ui.UNGU)
+                    + ui.warna(
+                        pelaku,
+                        ui.HIJAU
+                    )
+                )
+
                 garis()
 
-        pilihan = input("\nPilih tab (1-4), Enter untuk kembali: ").strip()
+        pilihan = input(
+            "\n" + ui.warna(
+                "Pilih tab (1-4), Enter untuk kembali: ",
+                ui.UNGU
+            )
+        ).strip()
 
         if pilihan == "":
             return
+
         elif pilihan in ("1", "2", "3", "4"):
-            aktif = FILTER[int(pilihan) -1]
+            aktif = FILTER[int(pilihan) - 1]
+
         else:
-            print("Pilihan tidak valid!")
-            input("Tekan Enter untuk lanjut...")
+            print(
+                ui.warna(
+                    "Pilihan tidak valid!",
+                    ui.ORANYE,
+                    tebal=True
+                )
+            )
+
+            input(
+                ui.warna(
+                    "Tekan Enter untuk lanjut...",
+                    ui.UNGU
+                )
+            )

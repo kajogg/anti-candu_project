@@ -2,12 +2,14 @@ import os
 from datetime import datetime
 
 from umum.login import clear_terminal
+from umum.tampilan import (
+    LEBAR, BIRU, ORANYE, HIJAU, UNGU,
+    warna, panjang_tampil, garis, baris, judul, jeda,
+)
 
 # Lokasi file: anti-candu_project/data/notifikasi.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_NOTIF = os.path.join(BASE_DIR, "data", "notifikasi.txt")
-
-LEBAR = 58 # lebar kotak di layar
 
 def baca_semua_notif():
     semua = [] # list kosong untuk menampung semua notifikasi
@@ -65,11 +67,17 @@ def jumlah_belum_dibaca():
 
 # -------------- Helper tampilan ----------------
 
-def garis():
-    print("|" + "-" * LEBAR + "|")
+# Warna ikon tiap jenis notifikasi (mengikuti desain Figma)
+WARNA_JENIS = {
+    "(!)": ORANYE,      # peringatan 80%
+    "(~)": HIJAU,       # istirahat
+    "(Z)": UNGU,        # lewat jam tidur
+    "(P)": BIRU,        # batas penuh
+    "(i)": BIRU,
+}
 
-def baris(teks=""):
-    print("|" + teks.ljust(LEBAR) + "|")    # ljust = isi spasi di kanan sampai selebar LEBAR
+# Warna lingkaran inisial anak: dipilih dari huruf pertama nama
+WARNA_AVATAR = [ORANYE, HIJAU, UNGU]
 
 def simbol_jenis(jenis):
     # ikon di sisi kanan kartu
@@ -131,10 +139,7 @@ def tampilkan_notifikasi():
 
     milik_ortu.reverse()    # balik urutan: yg terbaru di atas
 
-
-    print("|" + "=" * LEBAR + "|")
-    baris(" Notifikasi")
-    print("|" + "=" * LEBAR + "|")
+    judul("Notifikasi")
 
     jumlah_baru = 0
 
@@ -149,32 +154,45 @@ def tampilkan_notifikasi():
             status = notif[3]
             waktu = notif[4]
             jenis = notif[5]
-            
+
             inisial = pesan[0].upper() if pesan else "-" # huruf pertama nama anak
             simbol = simbol_jenis(jenis)
-            
+
+            # warna avatar tergantung huruf pertama (R -> hijau, N -> oranye)
+            warna_avatar = WARNA_AVATAR[ord(inisial) % len(WARNA_AVATAR)]
+
             if status == "belum":
-                tanda = "*"     # penanda belum dibaca
+                tanda = warna("*", ORANYE, tebal=True)      # penanda belum dibaca
+                teks_pesan = warna(pesan[:36], BIRU, tebal=True)
                 jumlah_baru = jumlah_baru + 1
             else:
                 tanda = " "
-            
+                teks_pesan = pesan[:36]
+
             # baris 1: tanda, inisial, pesan di kiri, simbol jenis di kanan
-            kiri = " " + tanda + " (" + inisial + ") " + pesan[:36]
-            baris(kiri.ljust(LEBAR -6) + simbol + "  ")
-            
+            kiri = " " + tanda + " (" + warna(inisial, warna_avatar, tebal=True) + ") " + teks_pesan
+            kanan = warna(simbol, WARNA_JENIS.get(simbol, BIRU), tebal=True) + "  "
+            # panjang_tampil = panjang teks di layar (kode warna tidak dihitung)
+            spasi = LEBAR - panjang_tampil(kiri) - panjang_tampil(kanan)
+            baris(kiri + " " * spasi + kanan)
+
             # baris 2: keterangan waktu
             baris("        " + waktu_lalu(waktu))
             garis()
 
-    baris(" * = belum dibaca    |   " + str(jumlah_baru) + " notifikasi baru")
-    baris(" (!) 80%  (~) istirahat  (Z) tidur  (P) batas penuh")
+    if jumlah_baru > 0:
+        teks_baru = warna(str(jumlah_baru) + " notifikasi baru", ORANYE, tebal=True)
+    else:
+        teks_baru = warna("0 notifikasi baru", HIJAU)
+    baris(" " + warna("*", ORANYE, tebal=True) + " = belum dibaca    |   " + teks_baru)
+    baris(" " + warna("(!)", ORANYE) + " 80%  " + warna("(~)", HIJAU) + " istirahat  "
+          + warna("(Z)", UNGU) + " tidur  " + warna("(P)", BIRU) + " batas penuh")
     garis()
-    
+
     # setelah layar dibuka, semua notifikasi orang tua dianggap sudah dibaca
     for notif in semua:
         if notif[1] == "ortu":
             notif[3] = "sudah"
     tulis_semua_notif(semua)
-    
-    input("\nTekan Enter untuk kembali...")
+
+    jeda()
