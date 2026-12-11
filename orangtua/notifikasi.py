@@ -2,108 +2,146 @@ import os
 from datetime import datetime
 
 from umum.login import clear_terminal
+from umum.tampilan import (
+    LEBAR, BIRU, ORANYE, HIJAU, UNGU,
+    warna, panjang_tampil, garis, baris, judul, jeda,
+)
 
-# Lokasi fle: anti-candu_project/data/notifikasi.txt
+# Lokasi file: anti-candu_project/data/notifikasi.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_NOTIF = os.path.join(BASE_DIR, "data", "notifikasi.txt")
 
-PEMISAH = "|"
-LEBAR = 58
-
-# Simbol untuk tiap jenis notifikasi
-SIMBOL = {
-    "peringatan": "(!)",
-    "istirahat": "(~)",
-    "tidur": "(Z)",
-    "batas": "(P)"
-}
-
-# ------------ Baca dan tulis file --------------
-
 def baca_semua_notif():
-    # Setiap baris diubah menjadi list
-    semua = []
+    semua = [] # list kosong untuk menampung semua notifikasi
 
+    # kalau file belum ada, langsung kembalikan list kosong
     if not os.path.exists(FILE_NOTIF):
         return semua
-    with open(FILE_NOTIF, "r", encoding="utf-8") as file:
+
+    with open(FILE_NOTIF, "r", encoding= "utf-8") as file:
         for baris in file:
-            baris = baris.strip()
+            baris = baris.strip()   # buang spasi dan enter di ujung
             if baris == "":
-                continue
+                continue            # lewati baris kosong
 
-            data = baris.split(PEMISAH)
-            data = [x.strip() for x in data]
+            data = baris.split("|")     # pecah baris menjadi list, pemisahnya tanda |
+            for i in range(len(data)):
+                data[i] = data[i].strip()   # buang spasi di setiap bagian
 
-            if len(data) >= 6:
+            if len(data) >= 6:      # hanya ambil baris yang lengkap (6 kolom)
                 semua.append(data)
-
-    return semua
+    return semua  
 
 def tulis_semua_notif(semua):
+    # mode "w" = menimpa isi file dengan data terbaru
     with open(FILE_NOTIF, "w", encoding="utf-8") as file:
         for data in semua:
-            file.write(" | ".join(data) + "\n")
+            file.write(" | ".join(data) + "\n")     # gabungkan list jadi satu baris
 
 def tambah_notifikasi(untuk, pesan, jenis):
+    # untuk = "ortu" atau "anak"
+    # jenis = "peringatan", "istirahat", "tidur", atau "batas"
     semua = baca_semua_notif()
 
-    if len(semua) ==0:
-        id_baru=1
+    if len(semua) == 0:
+        id_baru = 1
     else:
-        id_baru = int(semua[-1][0]) + 1
+        id_baru = int(semua[-1][0]) + 1     # id terakhir ditambah 1
 
-    waktu = datetime.now().strftime("%Y-%m-%d %H:%M")
-
+    # str(datetime.now()) hasilnya "2026-12-09 21:31:45.123456"
+    # ambil 16 huruf pertama saja: "2026-12-09 21:31"
+    waktu = str(datetime.now())[:16]
     data_baru = [str(id_baru), untuk, pesan, "belum", waktu, jenis]
-
+    
+    # mode "a" = append, menambah di baris paling bawah
     with open(FILE_NOTIF, "a", encoding="utf-8") as file:
         file.write(" | ".join(data_baru) + "\n")
 
-# ------------ Helper tampilan --------------
+def jumlah_belum_dibaca():
+    # Dipakai Beranda
+    jumlah =  0
+    for notif in baca_semua_notif():
+        if notif[1] == "ortu" and notif[3] == "belum":
+            jumlah = jumlah + 1
+    return jumlah
 
-def garis():
-    print("|" + "-" * LEBAR + "|")
+# -------------- Helper tampilan ----------------
 
-def baris(teks=""):
-    print("|" + teks.ljust(LEBAR) + "|")
+# Warna ikon tiap jenis notifikasi (mengikuti desain Figma)
+WARNA_JENIS = {
+    "(!)": ORANYE,      # peringatan 80%
+    "(~)": HIJAU,       # istirahat
+    "(Z)": UNGU,        # lewat jam tidur
+    "(P)": BIRU,        # batas penuh
+    "(i)": BIRU,
+}
+
+# Warna lingkaran inisial anak: dipilih dari huruf pertama nama
+WARNA_AVATAR = [ORANYE, HIJAU, UNGU]
+
+def simbol_jenis(jenis):
+    # ikon di sisi kanan kartu
+    if jenis == "peringatan":
+        return "(!)"     
+    elif jenis == "istirahat":
+        return "(~)"
+    elif jenis == "tidur":
+        return "(Z)"   
+    elif jenis == "batas":
+        return "(P)"    
+    else:
+        return "(i)"
 
 def waktu_lalu(waktu_teks):
-    try:
-        waktu = datetime.strptime(waktu_teks, "%Y-%m-%d %H:%M")
-    except ValueError:
-        return waktu_teks
+    # mengubah "2026-12-09 21:31" menjadi "Baru saja", "10 mnt", "3 jam", "Kemarin", "4 hari"
 
-    selisih = datetime.now() - waktu
-    menit = int(selisih.total_seconds() // 60)
+    # Ambil potongan angka dari teks dengan slicing
+    tahun = int(waktu_teks[0:4])
+    bulan = int(waktu_teks[5:7])
+    tanggal = int(waktu_teks[8:10])
+    jam = int(waktu_teks[11:13])
+    menit = int(waktu_teks[14:16])
 
-    if menit < 1:
+    waktu_notif = datetime(tahun, bulan, tanggal, jam, menit)
+    sekarang = datetime.now()
+
+    tgl_notif = datetime(tahun, bulan, tanggal)
+    tgl_sekarang = datetime(sekarang.year, sekarang.month, sekarang.day)
+    selisih_hari = (tgl_sekarang - tgl_notif).days
+
+    if selisih_hari == 1:
+        return "Kemarin"
+    elif selisih_hari > 1:
+        return str(selisih_hari) + " hari"
+
+    # sisanya: kejadian hari ini, hitung selisih menitnya
+    selisih = sekarang - waktu_notif
+    total_menit = selisih.seconds // 60
+
+    if selisih_hari < 0 or total_menit < 1:
         return "Baru saja"
-    elif menit <60:
-        return f"{menit} menit lalu"
-    elif menit < 60 * 24:
-        return f"{menit // 60} jam lalu"
-    elif selisih.days == 1:
-        return "kemarin"
-    else: 
-        return f"{selisih.days} hari lalu"
+    elif total_menit < 60:
+        return str(total_menit) + " mnt"
+    else:
+        return str(total_menit // 60) + " jam"
 
-# ------------ Layar Notifikasi --------------
+# -------------- Layar Notifikasi ----------------
 
 def tampilkan_notifikasi():
     clear_terminal()
     semua = baca_semua_notif()
 
+    # Ambil notifikasi untuk orang tua saja
     milik_ortu = []
     for notif in semua:
         if notif[1] == "ortu":
             milik_ortu.append(notif)
 
-    milik_ortu.reverse()
+    milik_ortu.reverse()    # balik urutan: yg terbaru di atas
 
-    print("|" + "=" * LEBAR + "|")
-    baris("  Notifikasi")
-    print("|" + "=" * LEBAR + "|")
+    judul("Notifikasi")
+
+    jumlah_baru = 0
 
     if len(milik_ortu) == 0:
         baris()
@@ -111,33 +149,50 @@ def tampilkan_notifikasi():
         baris()
         garis()
     else:
-        jumlah_baru = 0
-
         for notif in milik_ortu:
             pesan = notif[2]
             status = notif[3]
             waktu = notif[4]
             jenis = notif[5]
 
-            simbol = SIMBOL.get(jenis, "(i)")
+            inisial = pesan[0].upper() if pesan else "-" # huruf pertama nama anak
+            simbol = simbol_jenis(jenis)
+
+            # warna avatar tergantung huruf pertama (R -> hijau, N -> oranye)
+            warna_avatar = WARNA_AVATAR[ord(inisial) % len(WARNA_AVATAR)]
 
             if status == "belum":
-                tanda = "*"
-                jumlah_baru += 1
+                tanda = warna("*", ORANYE, tebal=True)      # penanda belum dibaca
+                teks_pesan = warna(pesan[:36], BIRU, tebal=True)
+                jumlah_baru = jumlah_baru + 1
             else:
                 tanda = " "
+                teks_pesan = pesan[:36]
 
-            baris(f" {tanda} {simbol} {pesan[:45]}")
-            baris(f"        {waktu_lalu(waktu)}")
+            # baris 1: tanda, inisial, pesan di kiri, simbol jenis di kanan
+            kiri = " " + tanda + " (" + warna(inisial, warna_avatar, tebal=True) + ") " + teks_pesan
+            kanan = warna(simbol, WARNA_JENIS.get(simbol, BIRU), tebal=True) + "  "
+            # panjang_tampil = panjang teks di layar (kode warna tidak dihitung)
+            spasi = LEBAR - panjang_tampil(kiri) - panjang_tampil(kanan)
+            baris(kiri + " " * spasi + kanan)
+
+            # baris 2: keterangan waktu
+            baris("        " + waktu_lalu(waktu))
             garis()
 
-        baris(f"  * = belum dibaca  |  {jumlah_baru} notifikasi baru")
-        garis()
+    if jumlah_baru > 0:
+        teks_baru = warna(str(jumlah_baru) + " notifikasi baru", ORANYE, tebal=True)
+    else:
+        teks_baru = warna("0 notifikasi baru", HIJAU)
+    baris(" " + warna("*", ORANYE, tebal=True) + " = belum dibaca    |   " + teks_baru)
+    baris(" " + warna("(!)", ORANYE) + " 80%  " + warna("(~)", HIJAU) + " istirahat  "
+          + warna("(Z)", UNGU) + " tidur  " + warna("(P)", BIRU) + " batas penuh")
+    garis()
 
-    # Setelah ditampilkan, ubah semua notifikasi ortu jadi "sudah"
+    # setelah layar dibuka, semua notifikasi orang tua dianggap sudah dibaca
     for notif in semua:
         if notif[1] == "ortu":
             notif[3] = "sudah"
     tulis_semua_notif(semua)
 
-    input("\nTekan Enter untuk kembali...")
+    jeda()
