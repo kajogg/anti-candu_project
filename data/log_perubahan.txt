@@ -1,4 +1,5 @@
 L001|Anak|Menambah profil anak A001 (Fadli Fadillah, 18 th)|ortu:Zaidan|2026-12-09 20:30:10
 L002|Anak|Menambah profil anak A001 (Fadli, 12 th)|ortu:K001|2026-12-09 21:50:57
 L003|Sesi|Keluar dari aplikasi|ortu:K001|2026-12-09 22:03:04
-L004|Aturan|Aturan Tidur Fadli (A001): 02:00-06:00, hari Sel,Rab,Kam,Jum,Sab,Min, pengecualian -|ortu:K001|2026-12-10 20:20:12
+L004|Sesi|Mode Orang Tua dikunci|ortu:K001|2026-12-10 20:52:35
+L005|Sesi|Keluar dari aplikasi|ortu:K001|2026-12-11 16:50:23
