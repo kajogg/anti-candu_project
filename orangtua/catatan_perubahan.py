@@ -1,8 +1,9 @@
 import os
-from datetime import datetime
 
 from umum.login import clear_terminal
+from umum.data_helper import catat_log
 from umum import tampilan as ui
+from umum.login import cek_exit
 
 # Alamat file data: anti-candu_project/data/log_perubahan.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -15,9 +16,28 @@ FILTER = ["Semua", "Aturan", "Anak", "PIN"]
 
 BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
 
+# Format pelaku yang dicatat tiap menu: "ortu:<id_keluarga>", contoh "ortu:K001"
+PREFIX_PELAKU = "ortu:"
+
+# Daftar simbol: (simbol, arti). Dipakai untuk legenda di layar Catatan Perubahan.
+#   (A)  = Anak            -> kategori "Anak" (tambah/ubah profil anak)
+#   (K)  = Kunci / PIN     -> kategori "PIN" (ganti PIN)
+#   (Z)  = Tidur           -> kategori "Aturan", keterangan memuat "tidur"
+#   (<3) = Dukungan        -> kategori "Aturan", keterangan memuat "Dukungan"
+#   (=)  = Lainnya         -> aturan umum dan kategori lain (mis. sesi/kunci/keluar)
+LEGENDA = [
+    ("(A)", "Anak"),
+    ("(K)", "PIN"),
+    ("(Z)", "Tidur"),
+    ("(<3)", "Dukungan"),
+    ("(=)", "Lainnya"),
+]
+
 # -------------- Baca dan tulis file ----------------
 
-def baca_semua_log():
+def baca_semua_log(id_keluarga=None):
+    # Hasilnya list of list. Jika id_keluarga diisi, hanya catatan milik
+    # keluarga itu (kolom pelaku == "ortu:<id_keluarga>") yang diambil.
     semua = []
 
     if not os.path.exists(FILE_LOG):
@@ -33,27 +53,29 @@ def baca_semua_log():
             for i in range(len(data)):
                 data[i] = data[i].strip()
 
-            if len(data) >= 5:
-                semua.append(data)
+            if len(data) < 5:
+                continue
+
+            if id_keluarga is not None and data[3] != PREFIX_PELAKU + id_keluarga:
+                continue
+
+            semua.append(data)
 
     return semua
 
+
 def tambah_log(kategori, keterangan, pelaku="Ayah/Bunda"):
-    # Dipanggil dari layar lain (Aturan, Profil Anak, Profil) setiap ada perubahan.
-    # kategori = "Aturan", "Anak", atau "PIN"
+    # Dipertahankan agar pemanggil lama tidak error. Sekarang memakai
+    # catat_log() dari data_helper supaya ID (L001, ...) dan format konsisten.
+    # Agar catatan muncul di layar keluarga, isi pelaku dengan "ortu:<id_keluarga>".
+    return catat_log(kategori, keterangan, pelaku)
 
-    semua = baca_semua_log()
 
-    if len(semua) == 0:
-        id_baru = 1
-    else:
-        id_baru = int(semua[-1][0]) + 1
-
-    waktu = str(datetime.now())[:16]    # Contoh "2026-11-14 19:02"
-    data_baru = [str(id_baru), kategori, keterangan, pelaku, waktu]
-
-    with open(FILE_LOG, "a", encoding="utf-8") as file:
-        file.write(" | ".join(data_baru) + "\n")
+def nama_pelaku(pelaku):
+    # "ortu:K001" -> "Ayah/Bunda"
+    if pelaku.startswith(PREFIX_PELAKU):
+        return "Ayah/Bunda"
+    return pelaku
 
 # -------------- Helper tampilan ----------------
 
@@ -67,10 +89,12 @@ def baris(teks=""):
 
 def tanggal_pendek(waktu_teks):
     # "2026-11-20 19:02" -> "20 Nov"
-    tanggal = int(waktu_teks[8:10])
-    bulan = int(waktu_teks[5:7])
-
-    return str(tanggal) + " " + BULAN[bulan - 1]
+    try:
+        tanggal = int(waktu_teks[8:10])
+        bulan = int(waktu_teks[5:7])
+        return str(tanggal) + " " + BULAN[bulan - 1]
+    except (ValueError, IndexError):
+        return waktu_teks[:10]
 
 
 def tanggal_jam(waktu_teks):
@@ -78,6 +102,12 @@ def tanggal_jam(waktu_teks):
 
 
 def simbol_log(kategori, keterangan):
+    # Menentukan simbol di depan tiap catatan:
+    #   kategori "PIN"    -> (K)
+    #   kategori "Anak"   -> (A)
+    #   kategori "Aturan" -> (Z) jika keterangan memuat "tidur",
+    #                        (<3) jika memuat "Dukungan", selain itu (=)
+    #   kategori lain     -> (=)   (mis. "Mode Orang Tua dikunci", "Keluar dari aplikasi")
     if kategori == "PIN":
         return "(K)"
     elif kategori == "Anak":
@@ -92,6 +122,7 @@ def simbol_log(kategori, keterangan):
 
 
 def warna_kategori(kategori):
+    # PIN = ungu, Anak = hijau, Aturan = oranye, kategori lain = biru
     if kategori == "PIN":
         return ui.UNGU
     elif kategori == "Anak":
@@ -122,10 +153,20 @@ def tampilkan_tab(aktif):
 
     baris(teks)
 
+
+def tampilkan_legenda():
+    # Satu baris penjelasan simbol, contoh: (A) Anak  (K) PIN  (Z) Tidur ...
+    teks = "  "
+
+    for simbol, arti in LEGENDA:
+        teks += ui.warna(simbol, ui.ORANYE, tebal=True) + " " + ui.warna(arti, ui.UNGU) + "  "
+
+    baris(teks)
+
 # -------------- Cuplikan untuk Beranda ----------------
 
-def tampilkan_cuplikan(jumlah=2):
-    semua = baca_semua_log()
+def tampilkan_cuplikan(id_keluarga, jumlah=2):
+    semua = baca_semua_log(id_keluarga)
     semua.reverse()
 
     kiri = "  Catatan Perubahan"
@@ -163,12 +204,12 @@ def tampilkan_cuplikan(jumlah=2):
 
 # -------------- Layar Catatan Perubahan ----------------
 
-def tampilkan_catatan():
+def tampilkan_catatan(id_keluarga):
     aktif = "Semua"
 
     while True:
         clear_terminal()
-        semua = baca_semua_log()
+        semua = baca_semua_log(id_keluarga)
 
         # Ambil catatan sesuai tab yang aktif
         hasil = []
@@ -183,6 +224,7 @@ def tampilkan_catatan():
         ui.judul(" <- Catatan Perubahan")
 
         tampilkan_tab(aktif)
+        tampilkan_legenda()
         garis()
 
         if len(hasil) == 0:
@@ -229,7 +271,7 @@ def tampilkan_catatan():
                     )
                     + ui.warna(" - oleh ", ui.UNGU)
                     + ui.warna(
-                        pelaku,
+                        nama_pelaku(pelaku),
                         ui.HIJAU
                     )
                 )
@@ -242,6 +284,7 @@ def tampilkan_catatan():
                 ui.UNGU
             )
         ).strip()
+        cek_exit(pilihan)
 
         if pilihan == "":
             return

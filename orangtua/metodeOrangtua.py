@@ -228,7 +228,7 @@ def menu_utama(id_keluarga, nama_keluarga):
         elif pilihan.lower() == "n":
             tampilkan_notifikasi()
         elif pilihan.lower() == "c":
-            tampilkan_catatan()
+            tampilkan_catatan(id_keluarga)
         else:
             print("\n" + warna("Pilihan tidak valid!", ORANYE, tebal=True))
             jeda()

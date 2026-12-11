@@ -4,3 +4,7 @@ L004|Sesi|Mode Orang Tua dikunci|ortu:K001|2026-12-10 20:52:35
 L005|Sesi|Keluar dari aplikasi|ortu:K001|2026-12-11 16:50:23
 L006|Akun|Registrasi akun keluarga K002 (Indira)|ortu:K002|2026-12-11 22:51:07
 L007|Aturan|Aturan Tenang Fadli (A001): 20:00-08:00, hari Setiap hari, pengecualian -|ortu:K001|2026-12-11 22:57:40
+L008|Aturan|Batas harian Fadli (A001): 2j 0m -> 3j 0m|ortu:K001|2026-12-11 23:24:28
+L009|PIN|PIN keluarga diubah|ortu:K002|2026-12-11 23:34:03
+L010|PIN|PIN keluarga diubah|ortu:K001|2026-12-11 23:50:14
+L011|PIN|PIN keluarga diubah|ortu:K001|2026-12-11 23:50:28

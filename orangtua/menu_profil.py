@@ -18,7 +18,7 @@ from umum.data_helper import (
     PEMISAH, EMAIL_KOSONG, PIN_MIN, PIN_MAKS,
     baca_data, perbarui_baris, ambil_keluarga, ubah_pin, pin_valid, catat_log,
 )
-from umum.login import cek_exit, clear_terminal, verifikasi_pin, MAKS_PERCOBAAN
+from umum.login import cek_exit, clear_terminal, input_pin, verifikasi_pin, MAKS_PERCOBAAN
 from umum.tampilan import (
     judul, baris, atas, bawah, pemisah, jeda, pesan_kotak, format_durasi,
 )
@@ -36,14 +36,16 @@ def mulai_sesi(id_keluarga):
     _sesi["id"] = id_keluarga
     _sesi["mulai"] = datetime.now()
 
-
-# ---------- Utilitas input ----------
-
 def tanya(prompt):
     """input() + strip + dukungan perintah 'exit'."""
     jawaban = input(prompt).strip()
     cek_exit(jawaban)
     return jawaban
+# ---------- Utilitas input ----------
+
+def tanya_pin(prompt):
+    """Input PIN tersamar (*). Hanya angka; Enter kosong = batal."""
+    return input_pin(prompt).strip()
 
 
 def tanya_yn(prompt):
@@ -57,12 +59,12 @@ def tanya_yn(prompt):
 
 def konfirmasi_pin(id_keluarga):
     """
-    Minta PIN saat ini (maks MAKS_PERCOBAAN kali). Ketik 'batal' untuk berhenti.
+    Minta PIN saat ini (maks MAKS_PERCOBAAN kali). Enter kosong untuk berhenti.
     Mengembalikan True hanya jika PIN benar.
     """
     for percobaan in range(1, MAKS_PERCOBAAN + 1):
-        pin = tanya("Masukkan PIN saat ini (ketik 'batal' untuk membatalkan): ")
-        if pin.lower() == "batal":
+        pin = tanya_pin("Masukkan PIN saat ini (Enter = batal): ")
+        if pin == "":
             return False
         if verifikasi_pin(id_keluarga, pin):
             return True
@@ -312,8 +314,8 @@ def menu_privasi(id_keluarga):
 def minta_pin_baru(pin_lama):
     """Minta PIN baru + ulangi. Mengembalikan PIN, atau None jika dibatalkan."""
     while True:
-        pin = tanya(f"PIN baru ({PIN_MIN}-{PIN_MAKS} digit, 'batal' untuk keluar): ")
-        if pin.lower() == "batal":
+        pin = tanya_pin(f"PIN baru ({PIN_MIN}-{PIN_MAKS} digit, Enter = batal): ")
+        if pin == "":
             return None
 
         ok, alasan = pin_valid(pin)
@@ -324,7 +326,7 @@ def minta_pin_baru(pin_lama):
             print("PIN baru tidak boleh sama dengan PIN lama.\n")
             continue
 
-        ulang = tanya("Ulangi PIN baru: ")
+        ulang = tanya_pin("Ulangi PIN baru: ")
         if ulang != pin:
             print("PIN tidak sama, silahkan ulangi!\n")
             continue
