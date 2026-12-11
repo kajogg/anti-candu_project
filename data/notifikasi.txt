@@ -1,4 +1,4 @@
 1 | ortu | Nala batas penuh | sudah | 2026-12-09 18:00 | batas
 2 | ortu | Raka lewat tidur | sudah | 2026-12-09 21:30 | tidur
-3 | ortu | Raka istirahat | belum | 2026-12-10 18:25 | istirahat
-4 | ortu | Nala 80% | belum | 2026-12-10 18:34 | peringatan
+3 | ortu | Raka istirahat | sudah | 2026-12-10 18:25 | istirahat
+4 | ortu | Nala 80% | sudah | 2026-12-10 18:34 | peringatan
