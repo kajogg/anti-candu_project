@@ -13,9 +13,10 @@ from umum.login import cek_exit, clear_terminal, loading, login
 from umum.register import register
 from umum.data_helper import baca_data, tanggal_hari_ini, ambil_keluarga
 from umum.tampilan import (
-    LEBAR, baris, garis, garis_tebal, jeda,
-    format_durasi, sapaan, progress_bar, grafik_mingguan,
+    LEBAR, baris, atas, bawah, pemisah, jeda,
+    format_durasi, sapaan, progress_bar, grafik_mingguan, warna, ORANYE,
 )
+
 from orangtua.menu_anak import menu_anak, ambil_anak
 from orangtua.menu_aturan import menu_aturan, BATAS_DEFAULT
 from orangtua.menu_profil import menu_profil, mulai_sesi
@@ -111,17 +112,19 @@ def muat_anak(id_keluarga):
 def tampilkan_beranda(id_keluarga, nama_keluarga):
     anak_list = muat_anak(id_keluarga)
 
-    garis_tebal()
+    # Kotak header
+    atas()
     baris(f"  Keluarga {nama_keluarga}")
     baris(f"  {sapaan()}, Ayah/Bunda!")
-    garis_tebal()
+    bawah()
 
     if not anak_list:
+        atas()
         baris()
         baris("  Belum ada profil anak.")
         baris("  Tambahkan profil anak lewat menu Anak.")
         baris()
-        garis()
+        bawah()
         return
 
     total_pakai = sum(a["pakai"] for a in anak_list)
@@ -129,6 +132,13 @@ def tampilkan_beranda(id_keluarga, nama_keluarga):
     sisa = max(total_batas - total_pakai, 0)
     persen = round(total_pakai / total_batas * 100) if total_batas else 0
 
+    total_mingguan = [0] * 7
+    for a in anak_list:
+        for i, nilai in enumerate(a["mingguan"]):
+            total_mingguan[i] += nilai
+
+    # Kotak ringkasan + grafik
+    atas()
     baris()
     baris(f"  Penggunaan hari ini  {persen}%")
     baris(f"  [{progress_bar(persen)}]")
@@ -136,21 +146,24 @@ def tampilkan_beranda(id_keluarga, nama_keluarga):
     baris(f"  Sisa     : {format_durasi(sisa)}")
     baris(f"  Batas    : {format_durasi(total_batas)}")
     baris()
-
-    total_mingguan = [0] * 7
-    for a in anak_list:
-        for i, nilai in enumerate(a["mingguan"]):
-            total_mingguan[i] += nilai
     grafik_mingguan(total_mingguan)
     baris()
-    garis()
+    bawah()
 
+    # Satu kotak per anak
     for a in anak_list:
         persen_anak = round(a["pakai"] / a["batas"] * 100) if a["batas"] else 0
+        atas()
         baris(f"  ({a['nama'][0].upper()}) {a['nama']}  -  {a['usia']} th")
         baris(f"      {format_durasi(a['pakai'])} / {format_durasi(a['batas'])}")
         baris(f"      [{progress_bar(persen_anak, 20)}] {persen_anak}%")
-        garis()
+        bawah()
+
+
+def tampilkan_menu():
+    atas()
+    baris("  1. Beranda  2. Anak  3. Laporan  4. Aturan  5. Profil")
+    bawah()
 
 
 def tampilkan_menu():

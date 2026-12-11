@@ -10,7 +10,7 @@ from umum.data_helper import (
 )
 from umum.login import cek_exit, clear_terminal, loading
 from umum.tampilan import (
-    baris, garis, garis_tebal, judul, pesan_kotak, jeda,
+    baris, atas, bawah, pemisah, judul, pesan_kotak, jeda,
     format_durasi, progress_bar, centang,
 )
 
@@ -77,19 +77,20 @@ def pakai_hari_ini(id_anak):
 
 def tampilkan_daftar(anak_list):
     judul("Daftar Anak")
+    atas()
     if not anak_list:
         baris()
         baris("  Belum ada profil anak.")
         baris("  Pilih menu 2 untuk menambahkan.")
         baris()
-        garis()
+        bawah()
         return
 
     baris(f"  {'No':<4}{'ID':<8}{'Nama':<24}{'Usia':<6}")
-    garis()
+    pemisah()
     for i, a in enumerate(anak_list, start=1):
         baris(f"  {i:<4}{a['id']:<8}{a['nama'][:22]:<24}{a['usia']} th")
-    garis()
+    bawah()
 
 
 def pilih_anak(anak_list, keterangan):
@@ -203,12 +204,13 @@ def menu_tambah(id_keluarga):
     loading()
     clear_terminal()
     judul("Tambah Anak")
+    atas()
     baris()
     baris(f"  ID    : {id_anak}")
     baris(f"  Nama  : {nama}")
     baris(f"  Usia  : {usia} th")
     baris()
-    garis()
+    bawah()
     pesan_kotak("Profil anak berhasil disimpan ke data/anak.txt")
     if not (level_ok and pakai_ok):
         pesan_kotak("Data level/penggunaan awal belum lengkap.", "!")
@@ -225,12 +227,13 @@ def menu_detail(id_keluarga):
     level = ambil_level(anak["id"])
     clear_terminal()
     judul(f"Detail Anak: {anak['nama']}")
+    atas()
     baris()
     baris(f"  ID          : {anak['id']}")
     baris(f"  Nama        : {anak['nama']}")
     baris(f"  Usia        : {anak['usia']} th")
     baris(f"  ID Keluarga : {anak['id_keluarga']}")
-    garis()
+    pemisah()
     if level:
         baris(f"  Level       : {level[0]}")
         baris(f"  Poin        : {level[1]}")
@@ -239,7 +242,7 @@ def menu_detail(id_keluarga):
     baris(f"  Jumlah aturan : {hitung_aturan(anak['id'])}")
     baris(f"  Jumlah misi   : {hitung_misi(anak['id'])}")
     baris(f"  Pakai hari ini: {format_durasi(pakai_hari_ini(anak['id']))}")
-    garis()
+    bawah()
     jeda()
 
 
@@ -268,18 +271,19 @@ def menu_checklist(id_keluarga):
 
     clear_terminal()
     judul(f"Checklist Profil: {anak['nama']}", f"ID {anak['id']}")
+    atas()
     baris()
     for label, ok in items:
         baris(f"  {centang(ok)} {label}")
     baris()
-    garis()
+    pemisah()
     baris(f"  Kelengkapan : {terpenuhi}/{len(items)} ({persen}%)")
     baris(f"  [{progress_bar(persen)}]")
     if persen < 100:
         baris("  Lengkapi item bertanda [ ] (mis. tambah aturan).")
     else:
         baris("  Profil sudah lengkap.")
-    garis()
+    bawah()
     jeda()
 
 
@@ -288,6 +292,7 @@ def menu_checklist(id_keluarga):
 def tampilkan_menu_anak(id_keluarga):
     jumlah = len(ambil_anak(id_keluarga))
     judul("Menu Anak", f"Keluarga {id_keluarga}  -  {jumlah} anak terdaftar")
+    atas()
     baris()
     baris("  1. Daftar anak")
     baris("  2. Tambah anak")
@@ -295,7 +300,7 @@ def tampilkan_menu_anak(id_keluarga):
     baris("  4. Checklist kelengkapan profil")
     baris("  0. Kembali ke beranda")
     baris()
-    garis()
+    bawah()
 
 
 def menu_anak(id_keluarga):
