@@ -5,6 +5,7 @@ from umum.login import (
     greetings,
 )
 from orangtua.metodeOrangtua import jalankan_orangtua
+from anak.menuAnak import jalankan_anak
 
 
 def pilih_role() -> str:
@@ -47,11 +48,6 @@ def pilih_role() -> str:
 
         pesan_error = "Input tidak valid! Pilih 1, 2, atau ketik EXIT."
         print(f"{merah}{pesan_error}{reset}")
-
-
-def jalankan_anak():
-    # Placeholder: menunggu format data akun anak
-    print("Fitur untuk role anak belum tersedia.")
 
 
 def main():

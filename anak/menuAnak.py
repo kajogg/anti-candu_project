@@ -77,5 +77,12 @@ def menu_anak(nama):
             t.tekan_enter()
 
 
+def jalankan_anak():
+    """Pilih profil anak, lalu buka menu untuk profil tersebut."""
+    nama = pilih_anak()
+    if nama is not None:
+        menu_anak(nama)
+
+
 if __name__ == "__main__":
-    pilih_anak()
+    jalankan_anak()
