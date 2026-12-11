@@ -1,0 +1,16 @@
+# id|anak|nama|kategori|target|satuan|xp|bonus_menit|status|progres|tanggal_selesai|bukti
+1|Raka|Baca buku 20 menit|Baca|20|menit|30|10|berjalan|8|-|-
+2|Raka|Main di luar 30 menit|Olahraga|30|menit|40|10|baru|0|-|-
+3|Raka|Bantu orang tua 15 menit|Rumah|15|menit|20|0|baru|0|-|-
+4|Raka|Tidur tepat waktu|Lainnya|1|kali|20|0|selesai|1|2026-12-09|Tidur pukul 20.45
+5|Raka|Minum air 8 gelas|Lainnya|8|gelas|20|0|selesai|8|2026-12-07|Sudah 8 gelas
+6|Raka|Rapikan mainan|Rumah|10|menit|20|0|selesai|10|2026-12-06|Mainan sudah rapi
+7|Fadhli|Baca buku 15 menit|Baca|15|menit|30|10|berjalan|0|-|-
+8|Fadhli|Main di luar 20 menit|Olahraga|20|menit|30|10|berjalan|0|-|-
+9|Fadhli|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
+10|te|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
+11|te|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
+12|te|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
+13|Fadli|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
+14|Fadli|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
+15|Fadli|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-

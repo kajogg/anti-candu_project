@@ -1,0 +1,3 @@
+# anak|status (aktif/nonaktif)
+Raka|aktif
+Fadhli|aktif

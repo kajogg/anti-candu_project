@@ -3,6 +3,7 @@ from datetime import datetime
 
 from orangtua.notifikasi import jumlah_belum_dibaca
 from orangtua.catatan_perubahan import tampilkan_cuplikan
+from umum import tampilan as ui
 
 # Alamat file data
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -95,93 +96,65 @@ def hitung_mingguan(daftar_id, data_pakai):
 # -------------- Helper Tampilan ----------------
 
 def garis():
-    print("|" + "-" * LEBAR + "|")
+    ui.garis()
+
 
 def baris(teks=""):
-    print("|" + teks.ljust(LEBAR) + "|")
+    ui.baris(teks)
+
 
 def sapaan():
-    jam = datetime.now().hour
-    if jam < 11:
-        return "Selamat Pagi"
-    elif jam < 15:
-        return " Selamat Siang"
-    elif jam < 18:
-        return "Selamat Sore"
-    else:
-        return "Selamat Malam"
+    return ui.sapaan()
+
 
 def format_durasi(menit):
-    # 155 -> "2j 23m", 240 -> "4j", 35 -> "35m"
-    jam = menit // 60
-    sisa = menit % 60
+    return ui.format_durasi(menit)
 
-    if jam == 0:
-        return str(sisa) + "m"
-    elif sisa == 0:
-        return str(jam) + "j"
-    else:
-        return str(jam) + "j " + str(sisa) + "m"
 
 def progress_bar(persen, panjang=24):
-    if persen >  100:
-        persen = 100
-    if persen < 0:
-        persen = 0
+    return ui.progress_bar(persen, panjang)
 
-    isi = round(persen / 100 * panjang)     # banyaknya kotak terisi
-    return "█" * isi + "░" * (panjang - isi)
 
 def hitung_persen(pakai, batas):
     if batas == 0:
         return 0
-    return round(pakai/ batas * 100)
+    return round(pakai / batas * 100)
+
 
 def grafik_mingguan(total_mingguan):
-    # Grafik batang 4 tingkat, satu batang per hari 
-    tinggi = 4
-    maks = 1
-    for nilai in total_mingguan:
-        if nilai > maks:
-            maks = nilai
-
-    # Tinggi tiap batang: 0 sampai 4
-    batang = []
-    for nilai in total_mingguan:
-        t = nilai * tinggi // maks
-        if nilai > 0 and t == 0:
-            t = 1       # supaya hari yang ada pemakaiannya tetap kelihatan
-        batang.append(t)
-
-    # Cetak dari tingkat paling atas ke bawah
-    for level in range(tinggi, 0, -1):
-        teks = "   "
-        for t in batang:
-            if t >= level:
-                teks = teks + "███  "
-            else:
-                teks = teks + "     "
-        baris(teks)
-
-    # baris nama hari
-    teks = "    "
-    for nama in HARI:
-        teks = teks + nama + "  "
-    baris(teks)
+    ui.grafik_mingguan(total_mingguan)
 
 # -------------- Bagian-bagian Beranda ----------------
 
 def tampilkan_header(username):
     baru = jumlah_belum_dibaca()
+
     lonceng = "(N) Notifikasi"
     if baru > 0:
-        lonceng = lonceng + " *" + str(baru)
+        lonceng += " *" + str(baru)
 
-    print("|" + "=" * LEBAR + "|")
+    ui.garis_tebal()
+
     kiri = "  Keluarga " + username
-    baris(kiri.ljust(LEBAR - len(lonceng) -2) + lonceng)
-    baris(" " + sapaan() + ", Ayah/Bunda!")
-    print("|" + "=" * LEBAR + "|") 
+
+    baris(
+        ui.warna(
+            kiri.ljust(LEBAR - len(lonceng) - 2),
+            ui.BIRU,
+            tebal=True
+        )
+        + ui.warna(lonceng, ui.ORANYE, tebal=True)
+    )
+
+    baris(
+        ui.warna(
+            "  " + sapaan() + ", Ayah/Bunda!",
+            ui.UNGU,
+            tebal=True
+        )
+    )
+
+    ui.garis_tebal()
 
 def tampilkan_ringkasan(anak_list, data_pakai):
     total_pakai = 0
@@ -189,39 +162,85 @@ def tampilkan_ringkasan(anak_list, data_pakai):
     daftar_id = []
 
     for anak in anak_list:
-        total_pakai = total_pakai + pakai_hari_ini(anak["id"], data_pakai)
-        total_batas = total_batas + anak["batas"]
+        total_pakai += pakai_hari_ini(anak["id"], data_pakai)
+        total_batas += anak["batas"]
         daftar_id.append(anak["id"])
 
-    sisa = total_batas - total_pakai
-    if sisa < 0:
-        sisa = 0
+    sisa = max(0, total_batas - total_pakai)
 
     persen = hitung_persen(total_pakai, total_batas)
 
     baris()
-    kanan = str(persen) + "%  "
-    baris("  Penggunaan hari ini".ljust(LEBAR - len(kanan)) + kanan)
-    baris("  [" + progress_bar(persen) + "]")
-    baris("  Terpakai " + format_durasi(total_pakai)
-          + "   Sisa " + format_durasi(sisa)
-          + "   Batas " + format_durasi(total_batas))
+
+    baris(
+        "  " + ui.warna(
+            "Penggunaan hari ini",
+            ui.BIRU,
+            tebal=True
+        )
+        + " " + ui.warna(
+            str(persen) + "%",
+            ui.warna_persen(persen),
+            tebal=True
+        )
+    )
+
+    baris(
+        "  ["
+        + progress_bar(persen)
+        + "]"
+    )
+
+    baris(
+        "  Terpakai "
+        + ui.warna(format_durasi(total_pakai), ui.ORANYE)
+        + "   Sisa "
+        + ui.warna(format_durasi(sisa), ui.HIJAU)
+        + "   Batas "
+        + ui.warna(format_durasi(total_batas), ui.UNGU)
+    )
+
     baris()
 
-    grafik_mingguan(hitung_mingguan(daftar_id, data_pakai))
+    grafik_mingguan(
+        hitung_mingguan(daftar_id, data_pakai)
+    )
+
     baris()
     garis()
 
 def tampilkan_kartu_anak(anak_list, data_pakai):
-    # Satu kartu per anak: inisial, nama, usia, durasi pakai, progress
+
     for anak in anak_list:
         pakai = pakai_hari_ini(anak["id"], data_pakai)
         persen = hitung_persen(pakai, anak["batas"])
 
         inisial = anak["nama"][0].upper()
-        baris("  (" + inisial + ") " + anak["nama"] + " - " + anak["usia"] + " th")
-        baris("      " + format_durasi(pakai) + " / " + format_durasi(anak["batas"])
-              + "   [" + progress_bar(persen, 20) + "] " + str(persen) + "%")
+
+        baris(
+            "  "
+            + ui.warna("(" + inisial + ")", ui.ORANYE, tebal=True)
+            + " "
+            + ui.warna(anak["nama"], ui.BIRU, tebal=True)
+            + " - "
+            + ui.warna(anak["usia"] + " th", ui.UNGU)
+        )
+
+        baris(
+            "      "
+            + ui.warna(format_durasi(pakai), ui.ORANYE)
+            + " / "
+            + ui.warna(format_durasi(anak["batas"]), ui.UNGU)
+            + "   ["
+            + progress_bar(persen, 20)
+            + "] "
+            + ui.warna(
+                str(persen) + "%",
+                ui.warna_persen(persen),
+                tebal=True
+            )
+        )
+
         garis()
 
 # ---------- Layar Beranda ----------
@@ -234,17 +253,20 @@ def tampilkan_beranda(username):
 
     if len(anak_list) == 0:
         baris()
-        baris("  Belum ada profil anak.")
-        baris("  Tambahkan profil anak lewat menu Anak.")
+        baris(ui.warna("  Belum ada profil anak.", ui.ORANYE))
+        baris(ui.warna(
+            "  Tambahkan profil anak lewat menu Anak.",
+            ui.UNGU
+        ))
         baris()
         garis()
+
     else:
         tampilkan_ringkasan(anak_list, data_pakai)
         tampilkan_kartu_anak(anak_list, data_pakai)
 
     tampilkan_cuplikan()
     garis()
-
 
 
 
