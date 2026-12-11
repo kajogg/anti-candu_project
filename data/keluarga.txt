@@ -1,2 +1,1 @@
-Zaidan|2007
-Ica|2820
+K001|Zaidan|-|2007

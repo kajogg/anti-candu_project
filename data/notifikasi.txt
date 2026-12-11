@@ -1,4 +1,5 @@
-1 | ortu | Nala batas penuh | sudah | 2026-12-09 18:00 | batas
-2 | ortu | Raka lewat tidur | sudah | 2026-12-09 21:30 | tidur
-3 | ortu | Raka istirahat | sudah | 2026-12-10 18:25 | istirahat
-4 | ortu | Nala 80% | sudah | 2026-12-10 18:34 | peringatan
+1 | ortu | Nala sudah 80% dari batas hari ini | sudah | 2026-12-07 20:50 | peringatan
+2 | ortu | Raka istirahat dari layar | sudah | 2026-12-07 20:57 | istirahat
+3 | ortu | Raka memakai layar lewat jam tidur | sudah | 2026-12-06 21:30 | tidur
+4 | ortu | Nala batas harian sudah penuh | sudah | 2026-12-06 18:00 | batas
+5 | anak | Misi baru untuk Raka | sudah | 2026-12-07 15:00 | misi6 | ortu | Fadhli mencatat berolahraga 55 menit (+27 menit bonus) | belum | 2026-12-10 18:04 | aktivitas
