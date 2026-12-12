@@ -10,6 +10,9 @@ Menu 5 (Profil)   -> orangtua.menu_profil
 Menu N (Notifikasi)         -> orangtua.notifikasi
 Menu C (Catatan Perubahan)  -> orangtua.catatan_perubahan
 
+Alur masuk: jika data/keluarga.txt masih kosong, langsung register lalu login;
+jika sudah ada akun, langsung login (tanpa pertanyaan y/n).
+
 Ctrl+C / Ctrl+Break / Ctrl+Z dikunci selama alur orang tua berjalan
 (lihat umum.kunci_ctrl_c).
 """
@@ -19,7 +22,7 @@ from datetime import datetime, timedelta
 from umum.kunci import kunci_ctrl_c
 
 from umum.login import cek_exit, clear_terminal, loading, login
-from umum.register import register
+from umum.register import register, register_tersedia
 from umum.data_helper import baca_data, tanggal_hari_ini, ambil_keluarga
 from umum.tampilan import (
     baris, atas, bawah, jeda, warna,
@@ -260,28 +263,17 @@ def menu_utama(id_keluarga, nama_keluarga):
 def jalankan_orangtua():
     kunci_ctrl_c()
 
-    while True:
-        print("Apakah anda sudah memiliki akun orang tua? (y/n)")
-        print("Tekan Enter untuk kembali ke pemilihan role.")
-        jawaban = input("Jawaban: ").strip()
-        cek_exit(jawaban)
-
-        if jawaban == "":
-            clear_terminal()
-            return
-
-        if jawaban.lower() in ("y", "n"):
-            break
-
-        print("Pilihan tidak valid! Masukkan 'y' atau 'n' (atau ketik 'exit' untuk keluar).\n")
+    # Tentukan alur otomatis dari isi data/keluarga.txt:
+    #   kosong       -> register dulu, lalu login
+    #   sudah ada    -> langsung login
+    belum_ada_akun = register_tersedia()
 
     loading()
     clear_terminal()
 
-    if jawaban.lower() == "y":
-        hasil = login()
+    if belum_ada_akun:
+        print("Belum ada akun keluarga. Silahkan register terlebih dahulu.\n")
 
-    else:
         if not register():
             print("Registrasi gagal, silahkan coba lagi")
             return
@@ -290,7 +282,8 @@ def jalankan_orangtua():
         clear_terminal()
 
         print("Silahkan login dengan akun baru")
-        hasil = login()
+
+    hasil = login()
 
     if not hasil:
         print("Login gagal, silahkan coba lagi")

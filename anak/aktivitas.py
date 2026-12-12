@@ -1,5 +1,6 @@
 """Menu Aktivitas: timer misi aktif, catat kegiatan lain, bonus layar, riwayat."""
 import datetime
+import msvcrt
 import time
 
 from anak import datastore as ds
@@ -10,6 +11,7 @@ DURASI_MIN, DURASI_MAX, LANGKAH = 5, 180, 5
 PILIHAN_CEPAT = (10, 15, 20, 30)
 DETIK_PER_MENIT = 60  # untuk demo/presentasi ubah jadi 1
 LEBAR_SEL = 16
+TOMBOL_JEDA = (b"j", b"J", b" ", b"\r")
 
 
 def _bar_bonus(nama, judul="Bonus layar hari ini"):
@@ -81,7 +83,7 @@ def tampil_menu(nama):
 
 def jalankan_misi(nama, id_misi):
     """Dipanggil dari Misi/Aktivitas: timer langsung jalan. True bila misi terkirim."""
-    m = misi._cari(nama, id_misi)
+    m = misi._cari_misi(nama, id_misi)
     if m is None or m["status"] == "selesai":
         return False
     m["status"] = "berjalan"
@@ -101,14 +103,33 @@ def jalankan_misi(nama, id_misi):
     return False
 
 
+def _tunggu_satu_detik():
+    """
+    Tunggu 1 detik sambil memantau keyboard.
+    True jika pengguna menekan tombol jeda (J / Spasi / Enter).
+    """
+    akhir = time.time() + 1
+    while time.time() < akhir:
+        if msvcrt.kbhit():
+            tombol = msvcrt.getch()
+            if tombol in (b"\x00", b"\xe0"):  # tombol khusus (panah, F1, dst): buang byte keduanya
+                msvcrt.getch()
+            elif tombol in TOMBOL_JEDA:
+                return True
+        time.sleep(0.05)
+    return False
+
+
 def _timer(nama, m):
     total = m["target"] * DETIK_PER_MENIT
     t.kepala_halaman("Timer Misi", nama, "Aktivitas")
     t.baris_tengah(t.warna(m["nama"], t.GAYA_TEBAL))
     t.baris_tengah("Letakkan layarmu dan mulai kegiatannya.")
-    t.baris_tengah("Tekan Ctrl+C untuk jeda.")
+    t.baris_tengah("Tekan J (atau Spasi/Enter) untuk jeda.")
     t.bawah()
     print()
+
+    dijeda = False
     try:
         for detik in range(m["progres"] * DETIK_PER_MENIT, total + 1):
             menit = detik // DETIK_PER_MENIT
@@ -117,10 +138,15 @@ def _timer(nama, m):
                 ds.ubah_misi(m)
             mnt, dtk = divmod((total - detik) * 60 // DETIK_PER_MENIT, 60)
             print(f"\r  {t.bar(detik, total, 40)}  {mnt:02}:{dtk:02} ", end="", flush=True)
-            if detik < total:
-                time.sleep(1)
-        print("\a\n\n  " + t.warna("Waktu selesai! Yuk kirim bukti.", t.WARNA_HIJAU))
-    except KeyboardInterrupt:
+            if detik < total and _tunggu_satu_detik():
+                dijeda = True
+                break
+        if not dijeda:
+            print("\a\n\n  " + t.warna("Waktu selesai! Yuk kirim bukti.", t.WARNA_HIJAU))
+    except KeyboardInterrupt:  # cadangan, kalau Ctrl+C belum terkunci
+        dijeda = True
+
+    if dijeda:
         print(f"\n\n  Dijeda. Tersimpan {m['progres']}/{m['target']} menit.")
     t.jeda("Tekan Enter untuk lanjut...")
 
@@ -165,8 +191,6 @@ def catat(nama):
         t.bawah()
 
         jawab = t.tanya("\nPilih: ").lower()
-        if jawab == "0":
-            return
         if jawab == "s":
             if _simpan(nama, jenis, durasi, bonus, catatan):
                 return

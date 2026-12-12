@@ -163,23 +163,39 @@ def login():
     """
     Minta nama keluarga dan PIN, maksimal MAKS_PERCOBAAN kali.
     Mengembalikan (id_keluarga, nama_keluarga) jika berhasil, atau None.
+
+    Login gagal (dan memakai jatah percobaan) jika:
+      - nama keluarga kosong -> "Nama keluarga wajib diisi!"
+      - PIN kosong           -> "PIN wajib diisi!"
+      - nama/PIN tidak cocok -> "Nama keluarga atau PIN salah."
     """
     judul("Login akun")
     print()
 
     for percobaan in range(1, MAKS_PERCOBAAN + 1):
+        pesan_gagal = None
+
         kunci = input("Masukkan nama keluarga: ").strip()
         cek_exit(kunci)
 
-        pin = input_pin("Masukkan pin: ").strip()
-        cek_exit(pin)
+        if not kunci:
+            pesan_gagal = "Nama keluarga wajib diisi!"
+        else:
+            pin = input_pin("Masukkan pin: ").strip()
+            cek_exit(pin)
 
-        keluarga = cek_akun(kunci, pin)
-        if keluarga:
-            return keluarga["id"], keluarga["nama"]
+            if not pin:
+                pesan_gagal = "PIN wajib diisi!"
+            else:
+                keluarga = cek_akun(kunci, pin)
+                if keluarga:
+                    return keluarga["id"], keluarga["nama"]
+                pesan_gagal = "Nama keluarga atau PIN salah."
 
         sisa = MAKS_PERCOBAAN - percobaan
         if sisa > 0:
-            print(f"\nNama keluarga atau PIN salah. Sisa percobaan: {sisa}\n")
+            print(f"\n{pesan_gagal} Sisa percobaan: {sisa}\n")
+        else:
+            print(f"\n{pesan_gagal}")
 
     return None
