@@ -1,11 +1,21 @@
+"""
+Notifikasi orang tua.
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
+"""
 import os
 from datetime import datetime
 
+from umum.kunci import kunci_ctrl_c
 from umum.login import clear_terminal
 from umum.tampilan import (
     LEBAR, BIRU, ORANYE, HIJAU, UNGU,
     warna, panjang_tampil, garis, baris, judul, jeda,
 )
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 # Lokasi file: anti-candu_project/data/notifikasi.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -164,6 +174,8 @@ def waktu_lalu(waktu_teks):
 # -------------- Layar Notifikasi ----------------
 
 def tampilkan_notifikasi():
+    kunci_ctrl_c()
+
     clear_terminal()
     semua = baca_semua_notif()
 

@@ -1,5 +1,5 @@
 """Fungsi tampilan Mode Anak.
-
+nama_file: anak.tampilan.py
 Memakai print() biasa (tanpa library tambahan, tanpa curses), tapi dibuat rapi seperti
 kartu berbingkai. Bentuk dasar:
 

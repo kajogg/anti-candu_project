@@ -9,8 +9,14 @@ Menu 4 (Aturan)   -> orangtua.menu_aturan
 Menu 5 (Profil)   -> orangtua.menu_profil
 Menu N (Notifikasi)         -> orangtua.notifikasi
 Menu C (Catatan Perubahan)  -> orangtua.catatan_perubahan
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci selama alur orang tua berjalan
+(lihat umum.kunci_ctrl_c).
 """
 from datetime import datetime, timedelta
+
+# Sesuaikan nama modul ini dengan lokasi file kunci Ctrl+C milikmu.
+from umum.kunci import kunci_ctrl_c
 
 from umum.login import cek_exit, clear_terminal, loading, login
 from umum.register import register
@@ -27,6 +33,11 @@ from orangtua.menu_profil import menu_profil, mulai_sesi
 from orangtua.notifikasi import tampilkan_notifikasi, jumlah_belum_dibaca
 from orangtua.catatan_perubahan import tampilkan_catatan
 from orangtua.laporan import tampilkan_laporan
+
+# Kunci langsung saat modul ini dimuat, sehingga semua function di bawah
+# (dan semua menu yang dipanggil darinya) sudah aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 
@@ -194,6 +205,8 @@ def menu_utama(id_keluarga, nama_keluarga):
     Loop menu orang tua. Mengembalikan "logout" bila sesi diakhiri
     dari menu Profil (kunci Mode Orang Tua / ganti akun).
     """
+    kunci_ctrl_c()
+
     while True:
         # Nama bisa berubah di keluarga.txt: selalu pakai data terbaru.
         # Batas harian juga dibaca ulang dari aturan.txt setiap beranda dirender.
@@ -236,6 +249,8 @@ def menu_utama(id_keluarga, nama_keluarga):
 # ---------- Alur orang tua ----------
 
 def jalankan_orangtua():
+    kunci_ctrl_c()
+
     while True:
         print("Apakah anda sudah memiliki akun orang tua? (y/n)")
         jawaban = input("Jawaban: ").strip()

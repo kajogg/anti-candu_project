@@ -1,9 +1,12 @@
 """
 Menu Anak: daftar, tambah, detail, dan checklist kelengkapan profil.
 
-Dependensi: umum.data_helper, umum.tampilan, umum.login.
+Dependensi: umum.data_helper, umum.tampilan, umum.login, umum.kunci.
 Modul ini TIDAK diimpor oleh umum/, jadi tidak ada circular import.
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
 """
+from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     baca_data, tambah_data, buat_id, catat_log,
     tanggal_hari_ini, teks_valid,
@@ -13,6 +16,10 @@ from umum.tampilan import (
     baris, atas, bawah, pemisah, judul, pesan_kotak, jeda,
     format_durasi, progress_bar, centang,
 )
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 MAKS_NAMA = 20
 
@@ -305,6 +312,8 @@ def tampilkan_menu_anak(id_keluarga):
 
 def menu_anak(id_keluarga):
     """Titik masuk menu Anak. Dipanggil dari menu_utama() (pilihan 2)."""
+    kunci_ctrl_c()
+
     aksi = {
         "1": menu_daftar,
         "2": menu_tambah,

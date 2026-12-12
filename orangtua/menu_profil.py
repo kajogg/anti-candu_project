@@ -11,9 +11,12 @@ Diimpor oleh orangtua/metodeOrangtua.py:
     mulai_sesi(id_keluarga)                  -> dipanggil sekali setelah login
     menu_profil(id_keluarga, nama_keluarga)  -> mengembalikan "logout" bila sesi
                                                 diakhiri, selain itu None
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
 """
 from datetime import datetime
 
+from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     PEMISAH, EMAIL_KOSONG, PIN_MIN, PIN_MAKS,
     baca_data, perbarui_baris, ambil_keluarga, ubah_pin, pin_valid, catat_log,
@@ -22,6 +25,10 @@ from umum.login import cek_exit, clear_terminal, input_pin, verifikasi_pin, MAKS
 from umum.tampilan import (
     judul, baris, atas, bawah, pemisah, jeda, pesan_kotak, format_durasi,
 )
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 MAKS_RIWAYAT = 10  # jumlah baris riwayat terbaru yang ditampilkan
 
@@ -33,15 +40,19 @@ _sesi = {"id": None, "mulai": None}
 
 def mulai_sesi(id_keluarga):
     """Tandai Mode Orang Tua aktif untuk id_keluarga (dipanggil setelah login)."""
+    kunci_ctrl_c()
     _sesi["id"] = id_keluarga
     _sesi["mulai"] = datetime.now()
+
+
+# ---------- Utilitas input ----------
 
 def tanya(prompt):
     """input() + strip + dukungan perintah 'exit'."""
     jawaban = input(prompt).strip()
     cek_exit(jawaban)
     return jawaban
-# ---------- Utilitas input ----------
+
 
 def tanya_pin(prompt):
     """Input PIN tersamar (*). Hanya angka; Enter kosong = batal."""
@@ -428,6 +439,8 @@ def menu_profil(id_keluarga, nama_keluarga):
     Loop menu Profil. Mengembalikan "logout" bila Mode Orang Tua dikunci,
     atau None bila pengguna kembali ke menu utama.
     """
+    kunci_ctrl_c()
+
     while True:
         keluarga = ambil_keluarga(id_keluarga)
         if not keluarga:

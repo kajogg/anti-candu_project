@@ -1,9 +1,14 @@
 import os
 
+from umum.kunci import kunci_ctrl_c
 from umum.login import clear_terminal
 from umum.data_helper import catat_log
 from umum import tampilan as ui
 from umum.login import cek_exit
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari
+# Ctrl+C / Ctrl+Break / Ctrl+Z (lihat umum.kunci). Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 # Alamat file data: anti-candu_project/data/log_perubahan.txt
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -205,6 +210,8 @@ def tampilkan_cuplikan(id_keluarga, jumlah=2):
 # -------------- Layar Catatan Perubahan ----------------
 
 def tampilkan_catatan(id_keluarga):
+    kunci_ctrl_c()
+
     aktif = "Semua"
 
     while True:

@@ -1,5 +1,11 @@
+"""
+Menu Aturan orang tua.
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
+"""
 import re
 
+from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     PEMISAH, baca_data, tambah_data, perbarui_baris, catat_log, teks_valid,
 )
@@ -9,6 +15,10 @@ from umum.tampilan import (
     format_durasi, progress_bar,
 )
 from orangtua.menu_profil import tanya, tanya_yn, konfirmasi_pin
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 JENIS_ATURAN = ["Tidur", "Tenang", "Sekolah", "Belajar", "Ibadah"]
 JENIS_BATAS = "Batas"
@@ -420,6 +430,8 @@ def menu_aturan_anak(id_keluarga, anak):
 
 def menu_aturan(id_keluarga, nama_keluarga):
     """Pilih anak milik keluarga, lalu kelola aturannya."""
+    kunci_ctrl_c()
+
     while True:
         anak_list = daftar_anak(id_keluarga)
 

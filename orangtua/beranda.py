@@ -1,9 +1,19 @@
+"""
+Beranda (versi lama, membaca file langsung).
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
+"""
 import os
 from datetime import datetime
 
+from umum.kunci import kunci_ctrl_c
 from orangtua.notifikasi import jumlah_belum_dibaca
 from orangtua.catatan_perubahan import tampilkan_cuplikan
 from umum import tampilan as ui
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 # Alamat file data
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -246,6 +256,8 @@ def tampilkan_kartu_anak(anak_list, data_pakai):
 # ---------- Layar Beranda ----------
 
 def tampilkan_beranda(username):
+    kunci_ctrl_c()
+
     anak_list = baca_anak(username)
     data_pakai = baca_tabel(FILE_PENGGUNAAN, 4)
 
@@ -267,6 +279,3 @@ def tampilkan_beranda(username):
 
     tampilkan_cuplikan()
     garis()
-
-
-

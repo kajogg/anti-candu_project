@@ -1,10 +1,20 @@
+"""
+Laporan penggunaan anak (tab Hari Ini dan 7 Hari).
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
+"""
 import os
 from datetime import datetime, timedelta
 
+from umum.kunci import kunci_ctrl_c
 from umum.login import clear_terminal
 from umum import tampilan as ui
 from umum.data_helper import baca_data
 from orangtua.menu_aturan import BATAS_DEFAULT
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 # Alamat file data (di folder data/ pada project)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -657,6 +667,8 @@ def pilih_anak(anak_list):
             input(ui.warna("Tekan Enter untuk lanjut...", ui.UNGU))
 
 def tampilkan_laporan(id_keluarga):
+    kunci_ctrl_c()
+
     anak_list = baca_anak_keluarga(id_keluarga)
 
     if len(anak_list) == 0:
