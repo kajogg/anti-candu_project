@@ -52,14 +52,19 @@ def pilih_role() -> str:
 
 def main():
     greetings()
-    role = pilih_role()
-    loading()
-    clear_terminal()
 
-    if role == "orangtua":
-        jalankan_orangtua()
-    else:
-        jalankan_anak()
+    # Ulangi pemilihan role setiap kali menu role selesai.
+    # Keluar program hanya lewat EXIT.
+    while True:
+        role = pilih_role()
+        loading()
+        clear_terminal()
+
+        if role == "orangtua":
+            jalankan_orangtua()
+        else:
+            jalankan_anak()
+            clear_terminal()
 
 
 if __name__ == "__main__":

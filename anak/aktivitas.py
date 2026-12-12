@@ -4,53 +4,62 @@ import time
 
 from anak import datastore as ds
 from anak import integrasi, level, misi
-from anak import tampilan as t
-from anak.misi import ABU, BIRU, HIJAU, KUNING, TEBAL, UNGU, _isi, b, batang, kartu, tombol, w
+from umum import tampilan as t
 
 DURASI_MIN, DURASI_MAX, LANGKAH = 5, 180, 5
 PILIHAN_CEPAT = (10, 15, 20, 30)
 DETIK_PER_MENIT = 60  # untuk demo/presentasi ubah jadi 1
+LEBAR_SEL = 16
 
 
 def _bar_bonus(nama, judul="Bonus layar hari ini"):
     pakai = ds.bonus_hari_ini(nama)
-    kartu([w(judul, TEBAL),
-           f"{batang(pakai, ds.BONUS_MAKS, 38, KUNING)}  {pakai}/{ds.BONUS_MAKS}m"], KUNING)
+    t.pemisah()
+    t.baris("  " + t.warna(judul, t.WARNA_ORANYE, tebal=True))
+    t.baris(f"  {t.bar(pakai, ds.BONUS_MAKS, 38)}  {pakai}/{ds.BONUS_MAKS}m")
+    t.pemisah()
+
+
+def _tombol(kunci, label, kode_warna=t.WARNA_BIRU):
+    t.baris("  " + t.warna(f"[{kunci}]  {label}", kode_warna, tebal=True))
 
 
 def tampil_menu(nama):
     while True:
-        t.kepala("Aktivitas", nama, "Aktivitas")
+        t.kepala_halaman("Aktivitas", nama, "Aktivitas")
         aktif = next((m for m in ds.baca_misi(nama) if m["status"] == "berjalan"), None)
 
         if aktif:
             penuh = aktif["progres"] >= aktif["target"]
             sisa = aktif["target"] - aktif["progres"]
-            waktu = f"{sisa:02}:00" if aktif["satuan"] == "menit" else f"{sisa}x"
-            ring = misi.cincin(aktif["progres"], aktif["target"], waktu)
-            samping = [w("MISI AKTIF", UNGU), w(aktif["nama"][:34], TEBAL),
-                       "Target tercapai!" if penuh else f"Sisa {sisa} {aktif['satuan']}", "", ""]
-            kartu([f"{r}   {s}" for r, s in zip(ring, samping)], UNGU)
-            tombol(1, "Kirim Bukti" if penuh else "Lanjutkan Misi", BIRU)
-            b("  [2]  Detail misi")
+            keterangan = "Target tercapai!" if penuh else f"Sisa {sisa} {aktif['satuan']}"
+            t.baris("  " + t.warna("MISI AKTIF", t.WARNA_UNGU, tebal=True))
+            t.baris("  " + t.warna(aktif["nama"], t.GAYA_TEBAL))
+            t.baris("  " + t.bar_persen(aktif["progres"], aktif["target"], 30))
+            t.baris("  " + keterangan)
+            t.baris()
+            _tombol(1, "Kirim Bukti" if penuh else "Lanjutkan Misi")
+            t.baris("  [2]  Detail misi")
         else:
-            kartu(["Belum ada misi yang berjalan."], UNGU, "tengah")
-            tombol(1, "Pilih Misi", BIRU)
+            t.baris_tengah("Belum ada misi yang berjalan.")
+            t.baris()
+            _tombol(1, "Pilih Misi")
 
         _bar_bonus(nama)
-        b("  " + w("Kegiatan lain", TEBAL))
-        tombol(3, "+ Catat Kegiatan", BIRU)
+        t.baris("  " + t.warna("Kegiatan lain", t.GAYA_TEBAL))
+        _tombol(3, "+ Catat Kegiatan")
+        t.pemisah()
 
         hari = ds.baca_aktivitas(nama, ds.hari_ini().isoformat())
-        isi = [w("Riwayat hari ini", TEBAL)]
+        t.baris("  " + t.warna("Riwayat hari ini", t.GAYA_TEBAL))
         for a in hari[-5:]:
-            bonus = w(f"+{a['bonus']}m", HIJAU) if a["bonus"] else w("-", ABU)
-            isi.append(_isi(f"• {a['jenis']} · {a['durasi']}m", 42) + bonus)
+            bonus = t.warna(f"+{a['bonus']}m", t.WARNA_HIJAU) if a["bonus"] else "-"
+            t.baris_kiri_kanan(f"  • {a['jenis']} · {a['durasi']}m", bonus)
         if not hari:
-            isi.append(w("Belum ada kegiatan.", ABU))
-        kartu(isi)
-        b("  [4]  Riwayat 7 hari      [0]  Kembali")
-        t.penutup()
+            t.baris("  Belum ada kegiatan.")
+        t.pemisah()
+        t.baris("  [4]  Riwayat 7 hari      [0]  Kembali")
+        t.bawah()
 
         pilih = t.tanya("\nPilih: ")
         if pilih in ("0", ""):
@@ -67,7 +76,7 @@ def tampil_menu(nama):
             riwayat(nama)
         else:
             t.pesan("Pilihan tidak valid!")
-            t.tekan_enter()
+            t.jeda()
 
 
 def jalankan_misi(nama, id_misi):
@@ -94,10 +103,11 @@ def jalankan_misi(nama, id_misi):
 
 def _timer(nama, m):
     total = m["target"] * DETIK_PER_MENIT
-    t.kepala("Timer Misi", nama, "Aktivitas")
-    kartu([w(m["nama"], TEBAL), "Letakkan layarmu dan mulai kegiatannya.",
-           "Tekan Ctrl+C untuk jeda."], BIRU, "tengah")
-    t.penutup()
+    t.kepala_halaman("Timer Misi", nama, "Aktivitas")
+    t.baris_tengah(t.warna(m["nama"], t.GAYA_TEBAL))
+    t.baris_tengah("Letakkan layarmu dan mulai kegiatannya.")
+    t.baris_tengah("Tekan Ctrl+C untuk jeda.")
+    t.bawah()
     print()
     try:
         for detik in range(m["progres"] * DETIK_PER_MENIT, total + 1):
@@ -106,13 +116,13 @@ def _timer(nama, m):
                 m["progres"] = menit
                 ds.ubah_misi(m)
             mnt, dtk = divmod((total - detik) * 60 // DETIK_PER_MENIT, 60)
-            print(f"\r  {batang(detik, total, 40)}  {mnt:02}:{dtk:02} ", end="", flush=True)
+            print(f"\r  {t.bar(detik, total, 40)}  {mnt:02}:{dtk:02} ", end="", flush=True)
             if detik < total:
                 time.sleep(1)
-        print("\a\n\n  " + w("Waktu selesai! Yuk kirim bukti.", HIJAU))
+        print("\a\n\n  " + t.warna("Waktu selesai! Yuk kirim bukti.", t.WARNA_HIJAU))
     except KeyboardInterrupt:
         print(f"\n\n  Dijeda. Tersimpan {m['progres']}/{m['target']} menit.")
-    t.tekan_enter("Tekan Enter untuk lanjut...")
+    t.jeda("Tekan Enter untuk lanjut...")
 
 
 def _grid_jenis(terpilih):
@@ -120,13 +130,14 @@ def _grid_jenis(terpilih):
     for awal in range(0, len(daftar), 3):
         atas, tengah, bawah = [], [], []
         for no, jenis in daftar[awal:awal + 3]:
-            c = HIJAU if jenis == terpilih else ABU
+            c = t.WARNA_HIJAU if jenis == terpilih else t.WARNA_UNGU
             tanda = "√ " if jenis == terpilih else ""
-            atas.append(w("╭" + "─" * 16 + "╮", c))
-            tengah.append(w("│", c) + _isi(f"{tanda}[{no}] {jenis}"[:16], 16, "tengah") + w("│", c))
-            bawah.append(w("╰" + "─" * 16 + "╯", c))
+            isi = f"{tanda}[{no}] {jenis}"[:LEBAR_SEL].center(LEBAR_SEL)
+            atas.append(t.warna("╭" + "─" * LEBAR_SEL + "╮", c))
+            tengah.append(t.warna("│", c) + isi + t.warna("│", c))
+            bawah.append(t.warna("╰" + "─" * LEBAR_SEL + "╯", c))
         for bagian in (atas, tengah, bawah):
-            b(" ".join(bagian), "tengah")
+            t.baris_tengah(" ".join(bagian))
 
 
 def catat(nama):
@@ -134,23 +145,24 @@ def catat(nama):
     jenis, durasi, catatan = ds.JENIS[0], 20, ""
     while True:
         bonus = ds.hitung_bonus(nama, jenis, durasi)
-        t.kepala("← Catat Aktivitas", nama, "Aktivitas")
-        b("  " + w("Apa yang kamu lakukan?", TEBAL))
+        t.kepala_halaman("← Catat Aktivitas", nama, "Aktivitas")
+        t.baris("  " + t.warna("Apa yang kamu lakukan?", t.GAYA_TEBAL))
         _grid_jenis(jenis)
-        b("  " + w("Berapa lama?", TEBAL))
-        ring = misi.cincin(min(durasi, 60), 60, str(durasi))
-        ring[3] = ring[3][:]
-        for i, r in enumerate(ring):
-            kiri = w("( - )", BIRU) if i == 2 else "     "
-            kanan = w("( + )", BIRU) if i == 2 else "     "
-            b(f"{kiri}    {r}    {kanan}", "tengah")
-        b("menit", "tengah")
-        b("  ".join(w(f"[{p}]", BIRU if p == durasi else ABU) for p in PILIHAN_CEPAT), "tengah")
+        t.baris()
+        t.baris("  " + t.warna("Berapa lama?", t.GAYA_TEBAL))
+        kurang = t.warna("( - )", t.WARNA_BIRU)
+        tambah = t.warna("( + )", t.WARNA_BIRU)
+        t.baris_tengah(f"{kurang}    {durasi} menit    {tambah}")
+        t.baris_tengah("  ".join(
+            t.warna(f"[{p}]", t.WARNA_ORANYE, tebal=True) if p == durasi else f"[{p}]"
+            for p in PILIHAN_CEPAT
+        ))
         _bar_bonus(nama, f"Bonus kegiatan ini: +{bonus} menit")
-        b("  Catatan: " + (catatan[:42] or "-"))
-        tombol("s", "Simpan Aktivitas", KUNING)
-        b(f"  1-{len(ds.JENIS)} jenis · +/- atau 10-180 durasi · c catatan · 0 batal")
-        t.penutup()
+        t.baris("  Catatan: " + (catatan[:42] or "-"))
+        t.baris()
+        _tombol("s", "Simpan Aktivitas", t.WARNA_ORANYE)
+        t.baris(f"  1-{len(ds.JENIS)} jenis · +/- atau 10-180 durasi · c catatan · 0 batal")
+        t.bawah()
 
         jawab = t.tanya("\nPilih: ").lower()
         if jawab == "0":
@@ -188,20 +200,21 @@ def _simpan(nama, jenis, durasi, bonus, catatan):
         pesan += f" (+{bonus} menit bonus)"
     integrasi.kabari_ortu(pesan, "aktivitas")
 
-    print("\n" + w(f"√ Tersimpan! {jenis} {durasi} menit, bonus +{bonus} menit.", HIJAU))
+    print("\n" + t.warna(f"√ Tersimpan! {jenis} {durasi} menit, bonus +{bonus} menit.",
+                         t.WARNA_HIJAU))
     for nm in lencana:
         print(f"  * Lencana baru: {nm}")
-    t.tekan_enter()
+    t.jeda()
     return True
 
 
 def riwayat(nama):
-    t.kepala("Riwayat 7 Hari", nama, "Aktivitas")
+    t.kepala_halaman("Riwayat 7 Hari", nama, "Aktivitas")
     semua = ds.baca_aktivitas(nama)
     for i in range(6, -1, -1):
         tgl = (ds.hari_ini() - datetime.timedelta(days=i)).isoformat()
         total = sum(a["durasi"] for a in semua if a["tanggal"] == tgl)
         hari = {0: "Hari ini", 1: "Kemarin"}.get(i, tgl[5:])
-        b(f"    {hari:<9} {batang(total, 60, 30)} {total:>3} mnt")
-    t.penutup()
-    t.tekan_enter()
+        t.baris(f"  {hari:<9} {t.bar(total, 60, 30)} {total:>3} mnt")
+    t.bawah()
+    t.jeda()

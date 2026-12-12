@@ -30,7 +30,9 @@ from umum.tampilan import (
 from orangtua.menu_anak import menu_anak, ambil_anak
 from orangtua.menu_aturan import menu_aturan, BATAS_DEFAULT
 from orangtua.menu_profil import menu_profil, mulai_sesi
-from orangtua.notifikasi import tampilkan_notifikasi, jumlah_belum_dibaca
+from orangtua.notifikasi import (
+    tampilkan_notifikasi, jumlah_belum_dibaca, periksa_batas,
+)
 from orangtua.catatan_perubahan import tampilkan_catatan
 from orangtua.laporan import tampilkan_laporan
 
@@ -40,6 +42,7 @@ from orangtua.laporan import tampilkan_laporan
 kunci_ctrl_c()
 
 HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
+MERAH = "\033[38;5;196m"
 
 
 # ---------- Data penggunaan & batas ----------
@@ -197,13 +200,14 @@ def tampilkan_menu():
         + " (" + warna(str(baru), HIJAU if baru == 0 else ORANYE) + " baru)"
         + "   " + warna("C. Catatan Perubahan", UNGU, tebal=True)
     )
+    baris("  " + warna("0. Logout", MERAH, tebal=True))
     bawah()
 
 
 def menu_utama(id_keluarga, nama_keluarga):
     """
     Loop menu orang tua. Mengembalikan "logout" bila sesi diakhiri
-    dari menu Profil (kunci Mode Orang Tua / ganti akun).
+    dari menu 0 (Logout) atau menu Profil (kunci Mode Orang Tua / ganti akun).
     """
     kunci_ctrl_c()
 
@@ -217,16 +221,21 @@ def menu_utama(id_keluarga, nama_keluarga):
             return "logout"
         nama_keluarga = keluarga["nama"]
 
+        # Buat peringatan 80% / batas penuh sebelum jumlah notifikasi dihitung.
+        periksa_batas(id_keluarga)
+
         clear_terminal()
         tampilkan_beranda(id_keluarga, nama_keluarga)
         tampilkan_menu()
 
         pilihan = input(
-            "\n" + warna("Pilih menu (1-5, N, C): ", UNGU)
+            "\n" + warna("Pilih menu (0-5, N, C): ", UNGU)
         ).strip()
         cek_exit(pilihan)
 
-        if pilihan == "1":
+        if pilihan == "0":
+            return "logout"
+        elif pilihan == "1":
             continue
         elif pilihan == "2":
             menu_anak(id_keluarga)
@@ -253,8 +262,13 @@ def jalankan_orangtua():
 
     while True:
         print("Apakah anda sudah memiliki akun orang tua? (y/n)")
+        print("Tekan Enter untuk kembali ke pemilihan role.")
         jawaban = input("Jawaban: ").strip()
         cek_exit(jawaban)
+
+        if jawaban == "":
+            clear_terminal()
+            return
 
         if jawaban.lower() in ("y", "n"):
             break

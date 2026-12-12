@@ -6,4 +6,3 @@ H-2|Raka|Baca|15|7|Buku dongeng
 H-2|Raka|Kreatif|25|10|Menggambar kucing
 H-3|Raka|Rumah|15|7|Menyapu teras
 H-5|Raka|Baca|20|10|Ensiklopedia hewan
-2026-12-10|Fadhli|Olahraga|55|27|anjay

@@ -1,13 +1,13 @@
 """Menu Misi: daftar, detail, timer aktivitas, bukti teks, layar 'Misi selesai!'."""
 import datetime
-import os
-import re
 
-from anak import datastore as ds
+from anak import datastore
 from anak import integrasi, level
-from anak import tampilan as t
+from umum import tampilan
 
 TARGET_MINGGUAN = 5
+LEBAR_BATANG_DAFTAR = 30
+LEBAR_BATANG_DETAIL = 44
 
 # kategori: (ikon, label, ajakan, petunjuk)
 KATEGORI = {
@@ -21,276 +21,307 @@ KATEGORI = {
                 ["Siapkan dirimu.", "Tekan Mulai Aktivitas.", "Catat hasilnya."]),
 }
 
-# ---------- Warna & bingkai ----------
-if os.name == "nt":
-    os.system("")  # mengaktifkan warna ANSI di terminal Windows
-
-UNGU, BIRU, HIJAU, KUNING, ABU, TEBAL = "95", "94", "92", "93", "90", "1"
-ANSI = re.compile(r"\033\[[0-9;]*m")
+# Titik-titik cincin (baris, kolom), searah jarum jam.
+TITIK_CINCIN = [(0, 4), (0, 5), (0, 6), (0, 7), (1, 8), (2, 9), (3, 8), (4, 7), (4, 6),
+                (4, 5), (4, 4), (4, 3), (4, 2), (3, 1), (2, 0), (1, 1), (0, 2), (0, 3)]
 
 
-def w(teks, kode):
-    return f"\033[{kode}m{teks}\033[0m" if t.INTERAKTIF else str(teks)
+# ---------- Bantuan tampilan ----------
+def _tebal(teks):
+    """Teks tebal tanpa warna khusus."""
+    return tampilan.warna(teks, "", tebal=True)
 
 
-def _isi(teks, lebar, rata="kiri"):
-    """Rata kiri/tengah dengan mengabaikan kode warna saat menghitung panjang."""
-    sisa = max(lebar - len(ANSI.sub("", teks)), 0)
-    kiri = sisa // 2 if rata == "tengah" else 0
-    return " " * kiri + teks + " " * (sisa - kiri)
+def _cetak_baris(daftar_teks, kode_warna=None, rata_tengah=False):
+    """Cetak beberapa baris di dalam kotak, dengan warna yang sama."""
+    for teks in daftar_teks:
+        if kode_warna:
+            teks = tampilan.warna(teks, kode_warna)
+        if rata_tengah:
+            tampilan.baris_tengah(teks)
+        else:
+            tampilan.baris("  " + teks)
 
 
-def b(teks="", rata="kiri"):
-    print("║" + _isi(teks, t.LEBAR, rata) + "║")
+def _batang(nilai_sekarang, nilai_maksimal, panjang_batang, kode_warna=tampilan.WARNA_HIJAU):
+    persen = nilai_sekarang / nilai_maksimal if nilai_maksimal else 0
+    jumlah_terisi = max(0, min(panjang_batang, round(persen * panjang_batang)))
+    return (tampilan.warna("█" * jumlah_terisi, kode_warna)
+            + "░" * (panjang_batang - jumlah_terisi))
 
 
-def lr(kiri, kanan):
-    jarak = t.LEBAR - len(ANSI.sub("", kiri)) - len(ANSI.sub("", kanan)) - 2
-    b(kiri + " " * max(jarak, 1) + kanan)
+def _cetak_tombol(nomor, teks, kode_warna, aktif=True):
+    if aktif:
+        tampilan.baris("  " + tampilan.warna(f"[{nomor}]  {teks}", kode_warna, tebal=True))
+    else:
+        tampilan.baris(f"  [{nomor}]  {teks}  (terkunci)")
 
 
-def kartu(isi, warna=ABU, rata="kiri"):
-    """Kartu bersudut bulat di dalam bingkai utama."""
-    dalam = t.LEBAR - 6
-    b("  " + w("╭" + "─" * (dalam + 2) + "╮", warna))
-    for teks in isi:
-        b("  " + w("│", warna) + " " + _isi(teks, dalam, rata) + " " + w("│", warna))
-    b("  " + w("╰" + "─" * (dalam + 2) + "╯", warna))
+def _cetak_hadiah(daftar_hadiah):
+    """daftar_hadiah = [(angka, label, kode_warna)], dicetak berdampingan."""
+    bagian_angka = [tampilan.warna(angka, kode, tebal=True) for angka, _, kode in daftar_hadiah]
+    bagian_label = [label for _, label, _ in daftar_hadiah]
+    tampilan.baris_tengah("          ".join(bagian_angka))
+    tampilan.baris_tengah("          ".join(bagian_label))
 
 
-def kotak_ganda(daftar):
-    """1 atau 2 kotak hadiah berdampingan. daftar = [(angka, label, warna)]."""
-    lebar = 22
-    def susun(bagian):
-        b("  ".join(bagian), "tengah")
-    susun([w("╭" + "─" * lebar + "╮", c) for _, _, c in daftar])
-    susun([w("│", c) + _isi(w(a, TEBAL), lebar, "tengah") + w("│", c) for a, _, c in daftar])
-    susun([w("│", c) + _isi(lab, lebar, "tengah") + w("│", c) for _, lab, c in daftar])
-    susun([w("╰" + "─" * lebar + "╯", c) for _, _, c in daftar])
-
-
-def tombol(nomor, teks, warna, aktif=True):
-    c = warna if aktif else ABU
-    label = f"[{nomor}]  {teks}" + ("" if aktif else "  (terkunci)")
-    b("  " + w("▐" + label.center(t.LEBAR - 6) + "▌", c))
-
-
-def batang(nilai, maks, panjang, warna=HIJAU):
-    return w(t.bar(nilai, maks, panjang), warna)
-
-
-def cincin(nilai, maks, teks=None, warna=UNGU):
-    """Grafik lingkaran: terisi searah jarum jam."""
-    titik = [(0, 4), (0, 5), (0, 6), (0, 7), (1, 8), (2, 9), (3, 8), (4, 7), (4, 6),
-             (4, 5), (4, 4), (4, 3), (4, 2), (3, 1), (2, 0), (1, 1), (0, 2), (0, 3)]
-    isi = round(nilai / maks * len(titik)) if maks else 0
+def _buat_cincin(nilai_sekarang, nilai_maksimal, kode_warna=tampilan.WARNA_UNGU):
+    """Grafik lingkaran 5 baris x 10 kolom, terisi searah jarum jam."""
+    jumlah_terisi = round(nilai_sekarang / nilai_maksimal * len(TITIK_CINCIN)) if nilai_maksimal else 0
     kanvas = [[" "] * 10 for _ in range(5)]
-    for i, (y, x) in enumerate(titik):
-        kanvas[y][x] = w("█", warna) if i < isi else w("░", ABU)
-    kanvas[2][2:8] = list((teks or f"{nilai}/{maks}").center(6))
-    return ["".join(r) for r in kanvas]
+    for urutan, (baris_titik, kolom_titik) in enumerate(TITIK_CINCIN):
+        kanvas[baris_titik][kolom_titik] = (
+            tampilan.warna("█", kode_warna) if urutan < jumlah_terisi else "░"
+        )
+    kanvas[2][2:8] = list(f"{nilai_sekarang}/{nilai_maksimal}".center(6))
+    return ["".join(baris_kanvas) for baris_kanvas in kanvas]
 
 
 # ---------- Data ----------
-def _info(m):
-    return KATEGORI.get(m["kategori"], KATEGORI["Lainnya"])
+def _info_kategori(misi):
+    return KATEGORI.get(misi["kategori"], KATEGORI["Lainnya"])
 
 
-def _cari(nama, id_misi):
-    return next((x for x in ds.baca_misi(nama) if x["id"] == id_misi), None)
+def _cari_misi(nama_anak, id_misi):
+    return next((misi for misi in datastore.baca_misi(nama_anak) if misi["id"] == id_misi), None)
 
 
-def _hadiah(m):
-    teks = f"+{m['xp']} XP"
-    if m["bonus"]:
-        teks += f" · +{m['bonus']}m bonus"
+def _teks_hadiah(misi):
+    teks = f"+{misi['xp']} XP"
+    if misi["bonus"]:
+        teks += f" · +{misi['bonus']}m bonus"
     return teks
 
 
-def _kapan(tanggal):
+def _teks_kapan(tanggal):
     try:
-        selisih = (ds.hari_ini() - datetime.date.fromisoformat(tanggal)).days
+        selisih_hari = (datastore.hari_ini() - datetime.date.fromisoformat(tanggal)).days
     except ValueError:
         return tanggal
-    return {0: "hari ini", 1: "kemarin"}.get(selisih, f"{selisih} hari lalu")
+    return {0: "hari ini", 1: "kemarin"}.get(selisih_hari, f"{selisih_hari} hari lalu")
 
 
-def _selesai_minggu_ini(misi):
-    batas = (ds.hari_ini() - datetime.timedelta(days=6)).isoformat()
-    return sum(1 for m in misi if m["status"] == "selesai" and m["tanggal"] >= batas)
+def _hitung_selesai_minggu_ini(daftar_misi):
+    batas_tanggal = (datastore.hari_ini() - datetime.timedelta(days=6)).isoformat()
+    return sum(1 for misi in daftar_misi
+               if misi["status"] == "selesai" and misi["tanggal"] >= batas_tanggal)
 
 
 # ---------- Layar daftar ----------
-def tampil_daftar(nama):
+def tampil_daftar(nama_anak):
     while True:
-        pesan_ortu = integrasi.pesan_untuk_anak(nama)
-        misi = ds.baca_misi(nama)
-        aktif = sorted((m for m in misi if m["status"] != "selesai"),
-                       key=lambda m: m["status"] != "berjalan")
-        selesai = sorted((m for m in misi if m["status"] == "selesai"),
-                         key=lambda m: m["tanggal"], reverse=True)[:3]
+        daftar_pesan_ortu = integrasi.pesan_untuk_anak(nama_anak)
+        daftar_misi = datastore.baca_misi(nama_anak)
+        misi_aktif = sorted((m for m in daftar_misi if m["status"] != "selesai"),
+                            key=lambda m: m["status"] != "berjalan")
+        misi_selesai = sorted((m for m in daftar_misi if m["status"] == "selesai"),
+                              key=lambda m: m["tanggal"], reverse=True)[:3]
 
-        t.kepala("Misi", nama, "Misi")
-        for p in pesan_ortu:
-            b("  " + w(f"(!) Dari orang tua: {p}"[:54], KUNING))
+        tampilan.kepala_halaman("Misi", nama_anak=nama_anak, tab_aktif="Misi")
+        for pesan_ortu in daftar_pesan_ortu:
+            tampilan.baris("  " + tampilan.warna(
+                f"(!) Dari orang tua: {pesan_ortu}"[:54], tampilan.WARNA_ORANYE))
 
-        minggu = min(_selesai_minggu_ini(misi), TARGET_MINGGUAN)
-        samping = ["", w("Misi minggu ini", TEBAL), "Selesaikan misi, kurangi layar,",
-                   "naik level!", ""]
-        kartu([f"{c}   {s}" for c, s in zip(cincin(minggu, TARGET_MINGGUAN), samping)], UNGU)
+        selesai_minggu_ini = min(_hitung_selesai_minggu_ini(daftar_misi), TARGET_MINGGUAN)
+        teks_samping = ["", _tebal("Misi minggu ini"), "Selesaikan misi, kurangi layar,",
+                        "naik level!", ""]
+        for baris_cincin, samping in zip(_buat_cincin(selesai_minggu_ini, TARGET_MINGGUAN),
+                                         teks_samping):
+            tampilan.baris(f"  {baris_cincin}   {samping}")
+        tampilan.pemisah()
 
-        b("  " + w("Misi untukmu", TEBAL))
-        if not aktif:
-            b("  Semua misi selesai. Hebat sekali!")
-        for no, m in enumerate(aktif, 1):
-            ikon, label = _info(m)[:2]
-            jalan = m["status"] == "berjalan"
-            status = w("● Berjalan", KUNING) if jalan else w("● Baru", UNGU)
-            judul = w(f"[{no}] {ikon} {m['nama'][:28]}", TEBAL)
-            isi = [_isi(judul, 40) + status,
-                   f"      {label}",
-                   "      " + w(_hadiah(m), KUNING)]
-            if jalan:
-                isi.append(f"      {batang(m['progres'], m['target'], 30)} "
-                           f"{m['progres']}/{m['target']}")
-            kartu(isi, BIRU if jalan else ABU)
+        tampilan.baris("  " + _tebal("Misi untukmu"))
+        if not misi_aktif:
+            tampilan.baris("  Semua misi selesai. Hebat sekali!")
+        for nomor, misi in enumerate(misi_aktif, 1):
+            ikon, label = _info_kategori(misi)[:2]
+            sedang_berjalan = misi["status"] == "berjalan"
+            status = (tampilan.warna("● Berjalan", tampilan.WARNA_ORANYE) if sedang_berjalan
+                      else tampilan.warna("● Baru", tampilan.WARNA_UNGU))
+            tampilan.baris_kiri_kanan(
+                "  " + _tebal(f"[{nomor}] {ikon} {misi['nama'][:28]}"), status + "  ")
+            tampilan.baris(f"        {label}")
+            tampilan.baris("        " + tampilan.warna(_teks_hadiah(misi), tampilan.WARNA_ORANYE))
+            if sedang_berjalan:
+                tampilan.baris(
+                    "        " + _batang(misi["progres"], misi["target"], LEBAR_BATANG_DAFTAR,
+                                         tampilan.WARNA_BIRU)
+                    + f" {misi['progres']}/{misi['target']}")
+            tampilan.baris()
 
-        for no, m in enumerate(selesai, len(aktif) + 1):
-            kartu([_isi(f"[{no}] √ {m['nama'][:28]}", 40) + w("Selesai", HIJAU),
-                   w(f"      Selesai {_kapan(m['tanggal'])} · +{m['xp']} XP", ABU)])
-        t.penutup()
+        if misi_selesai:
+            tampilan.pemisah()
+            tampilan.baris("  " + _tebal("Sudah selesai"))
+        for nomor, misi in enumerate(misi_selesai, len(misi_aktif) + 1):
+            tampilan.baris_kiri_kanan(
+                f"  [{nomor}] √ {misi['nama'][:28]}",
+                tampilan.warna("Selesai", tampilan.WARNA_HIJAU) + "  ")
+            tampilan.baris(f"        Selesai {_teks_kapan(misi['tanggal'])} · +{misi['xp']} XP")
+        tampilan.bawah()
 
-        pilihan = aktif + selesai
-        if not pilihan:
-            t.tekan_enter()
+        daftar_pilihan = misi_aktif + misi_selesai
+        if not daftar_pilihan:
+            tampilan.jeda()
             return
-        jawab = t.tanya(f"\nPilih misi (1-{len(pilihan)}, 0 = kembali): ")
-        if jawab in ("0", ""):
+        jawaban = tampilan.tanya(f"\nPilih misi (1-{len(daftar_pilihan)}, 0 = kembali): ")
+        if jawaban in ("0", ""):
             return
-        if jawab.isdigit() and 1 <= int(jawab) <= len(pilihan):
-            detail(nama, pilihan[int(jawab) - 1]["id"])
+        if jawaban.isdigit() and 1 <= int(jawaban) <= len(daftar_pilihan):
+            tampilkan_detail(nama_anak, daftar_pilihan[int(jawaban) - 1]["id"])
         else:
-            t.pesan("Pilihan tidak valid!")
-            t.tekan_enter()
+            tampilan.pesan("Pilihan tidak valid!")
+            tampilan.jeda()
 
 
 # ---------- Layar detail ----------
-def detail(nama, id_misi):
+def tampilkan_detail(nama_anak, id_misi):
     while True:
-        m = _cari(nama, id_misi)
-        if m is None:
+        misi = _cari_misi(nama_anak, id_misi)
+        if misi is None:
             return
-        ikon, _, ajakan, petunjuk = _info(m)
-        beres = m["status"] == "selesai"
-        penuh = m["progres"] >= m["target"]
+        ikon, _, ajakan, daftar_petunjuk = _info_kategori(misi)
+        sudah_selesai = misi["status"] == "selesai"
+        target_tercapai = misi["progres"] >= misi["target"]
 
-        t.kepala("← Misi", nama, "Misi")
-        kartu([w(ikon, BIRU), w(m["nama"], TEBAL), ajakan, "",
-               batang(m["progres"], m["target"], 44),
-               f"{m['progres']} dari {m['target']} {m['satuan']}"], BIRU, "tengah")
-        hadiah = [(f"+{m['xp']}", "XP", KUNING)]
-        if m["bonus"]:
-            hadiah.append((f"+{m['bonus']} Menit", "Bonus Layar", HIJAU))
-        kotak_ganda(hadiah)
+        tampilan.kepala_halaman("Detail Misi", nama_anak=nama_anak, tab_aktif="Misi")
+        tampilan.baris_tengah(tampilan.warna(ikon, tampilan.WARNA_BIRU))
+        tampilan.baris_tengah(_tebal(misi["nama"]))
+        tampilan.baris_tengah(ajakan)
+        tampilan.baris()
+        tampilan.baris_tengah(_batang(misi["progres"], misi["target"], LEBAR_BATANG_DETAIL,
+                                      tampilan.WARNA_BIRU))
+        tampilan.baris_tengah(f"{misi['progres']} dari {misi['target']} {misi['satuan']}")
+        tampilan.pemisah()
 
-        if beres:
-            kartu([w("√ Misi sudah selesai " + _kapan(m["tanggal"]), HIJAU),
-                   "Bukti: " + m["bukti"][:43]], HIJAU)
+        daftar_hadiah = [(f"+{misi['xp']} XP", "Hadiah", tampilan.WARNA_ORANYE)]
+        if misi["bonus"]:
+            daftar_hadiah.append((f"+{misi['bonus']} Menit", "Bonus Layar", tampilan.WARNA_HIJAU))
+        _cetak_hadiah(daftar_hadiah)
+        tampilan.pemisah()
+
+        if sudah_selesai:
+            _cetak_baris(["√ Misi sudah selesai " + _teks_kapan(misi["tanggal"])],
+                         tampilan.WARNA_HIJAU)
+            tampilan.baris("  Bukti: " + misi["bukti"][:43])
         else:
-            kartu([w("Petunjuk misi", TEBAL)]
-                  + [f"{i}. {p}" for i, p in enumerate(petunjuk, 1)])
-            tombol(1, "Mulai Aktivitas", KUNING, not penuh)
-            tombol(2, "Selesai", HIJAU, penuh)
-        b("  [0]  Kembali")
-        t.penutup()
+            tampilan.baris("  " + _tebal("Petunjuk misi"))
+            for nomor, petunjuk in enumerate(daftar_petunjuk, 1):
+                tampilan.baris(f"  {nomor}. {petunjuk}")
+            tampilan.pemisah()
+            _cetak_tombol(1, "Mulai Aktivitas", tampilan.WARNA_ORANYE, not target_tercapai)
+            _cetak_tombol(2, "Selesai", tampilan.WARNA_HIJAU, target_tercapai)
+        tampilan.baris("  [0]  Kembali")
+        tampilan.bawah()
 
-        pilih = t.tanya("\nPilih: ")
-        if pilih in ("0", ""):
+        pilihan = tampilan.tanya("\nPilih: ")
+        if pilihan in ("0", ""):
             return
-        if not beres and pilih == "1" and not penuh:
-            if _mulai_aktivitas(nama, m):
+        if not sudah_selesai and pilihan == "1" and not target_tercapai:
+            if _mulai_aktivitas(nama_anak, misi):
                 return
-        elif not beres and pilih == "2" and penuh:
-            if _kirim_bukti(nama, m):
+        elif not sudah_selesai and pilihan == "2" and target_tercapai:
+            if _kirim_bukti(nama_anak, misi):
                 return
         else:
-            t.pesan("Selesaikan targetnya dulu, ya!" if pilih == "2" and not beres
-                    else "Pilihan tidak tersedia.")
-            t.tekan_enter("Tekan Enter untuk lanjut...")
+            tampilan.pesan("Selesaikan targetnya dulu, ya!"
+                           if pilihan == "2" and not sudah_selesai
+                           else "Pilihan tidak tersedia.")
+            tampilan.jeda("Tekan Enter untuk lanjut...")
+
+
+# alias lama, kalau file lain masih memanggil misi.detail(...)
+detail = tampilkan_detail
 
 
 # ---------- Sambungan ke menu Aktivitas ----------
-def _mulai_aktivitas(nama, m):
+def _mulai_aktivitas(nama_anak, misi):
     from anak import aktivitas  # diimpor di sini agar tidak saling impor
-    return aktivitas.jalankan_misi(nama, m["id"])
+    return aktivitas.jalankan_misi(nama_anak, misi["id"])
 
 
 # ---------- Bukti ----------
-def _kirim_bukti(nama, m):
+def _kirim_bukti(nama_anak, misi):
     """Layar Bukti Misi (teks). True bila terkirim."""
-    bukti = ""
+    teks_bukti = ""
     while True:
-        t.kepala("Bukti Misi", nama, "Misi")
-        kartu([w("MISI", UNGU),
-               _isi(w(m["nama"][:36], TEBAL), 40) + w(f"+{m['xp']} XP", KUNING)], UNGU)
-        kartu(["", bukti[:50] or w("Belum ada catatan", ABU), bukti[50:100], ""],
-              BIRU, "tengah")
-        kartu(["√ Setelah terkirim, misi selesai otomatis",
-               "  dan orang tua bisa membaca catatanmu."], HIJAU)
-        tombol(1, "Ubah catatan" if bukti else "Tulis catatan", BIRU)
-        tombol(2, "Kirim Bukti", KUNING, bool(bukti))
-        b("  [0]  Batal")
-        t.penutup()
+        tampilan.kepala_halaman("Bukti Misi", nama_anak=nama_anak, tab_aktif="Misi")
+        tampilan.baris_kiri_kanan(
+            "  " + _tebal(misi["nama"][:36]),
+            tampilan.warna(f"+{misi['xp']} XP", tampilan.WARNA_ORANYE) + "  ")
+        tampilan.pemisah()
+        tampilan.baris_tengah(teks_bukti[:50] or "Belum ada catatan")
+        if teks_bukti[50:100]:
+            tampilan.baris_tengah(teks_bukti[50:100])
+        tampilan.pemisah()
+        _cetak_baris(["√ Setelah terkirim, misi selesai otomatis",
+                      "  dan orang tua bisa membaca catatanmu."], tampilan.WARNA_HIJAU)
+        tampilan.pemisah()
+        _cetak_tombol(1, "Ubah catatan" if teks_bukti else "Tulis catatan", tampilan.WARNA_BIRU)
+        _cetak_tombol(2, "Kirim Bukti", tampilan.WARNA_ORANYE, bool(teks_bukti))
+        tampilan.baris("  [0]  Batal")
+        tampilan.bawah()
 
-        pilih = t.tanya("\nPilih: ")
-        if pilih in ("0", ""):
+        pilihan = tampilan.tanya("\nPilih: ")
+        if pilihan in ("0", ""):
             return False
-        if pilih == "1":
-            teks = t.tanya("Ceritakan singkat (0 = batal): ")
-            if teks not in ("0", ""):
-                bukti = ds.bersihkan(teks)
-        elif pilih == "2" and bukti:
+        if pilihan == "1":
+            catatan = tampilan.tanya("Ceritakan singkat (0 = batal): ")
+            if catatan not in ("0", ""):
+                teks_bukti = datastore.bersihkan(catatan)
+        elif pilihan == "2" and teks_bukti:
             break
 
-    m["status"] = "selesai"
-    m["tanggal"] = ds.hari_ini().isoformat()
-    m["bukti"] = bukti
-    ds.ubah_misi(m)
+    misi["status"] = "selesai"
+    misi["tanggal"] = datastore.hari_ini().isoformat()
+    misi["bukti"] = teks_bukti
+    datastore.ubah_misi(misi)
 
-    hasil_xp = level.tambah_xp(nama, m["xp"])
-    bonus = 0
-    if m["satuan"] == "menit":  # semua misi berdurasi ikut tercatat
-        bonus = min(m["bonus"], ds.sisa_bonus(nama))
-        jenis = m["kategori"] if m["kategori"] in ds.JENIS else "Lainnya"
-        ds.tambah_aktivitas(nama, jenis, m["progres"], bonus, f"Misi: {m['nama']}")
-    level.perbarui_setelah_aktivitas(nama)
-    lencana = level.cek_lencana(nama)
-    integrasi.kabari_ortu(f"{nama} menyelesaikan misi: {m['nama']} (bukti: {bukti})", "misi")
-    layar_selesai(m, hasil_xp, bonus, lencana, nama)
+    hasil_xp = level.tambah_xp(nama_anak, misi["xp"])
+    bonus_didapat = 0
+    if misi["satuan"] == "menit":  # semua misi berdurasi ikut tercatat
+        bonus_didapat = min(misi["bonus"], datastore.sisa_bonus(nama_anak))
+        jenis_aktivitas = misi["kategori"] if misi["kategori"] in datastore.JENIS else "Lainnya"
+        datastore.tambah_aktivitas(nama_anak, jenis_aktivitas, misi["progres"],
+                                   bonus_didapat, f"Misi: {misi['nama']}")
+    level.perbarui_setelah_aktivitas(nama_anak)
+    lencana_baru = level.cek_lencana(nama_anak)
+    integrasi.kabari_ortu(
+        f"{nama_anak} menyelesaikan misi: {misi['nama']} (bukti: {teks_bukti})", "misi")
+    tampilkan_misi_selesai(misi, hasil_xp, bonus_didapat, lencana_baru, nama_anak)
     return True
 
 
 # ---------- Misi selesai ----------
-def layar_selesai(m, hasil_xp, bonus, lencana_baru, nama):
-    t.clear_terminal()
-    t.konfeti(4)
-    t.garis_atas()
-    for seni in ["  *  .  o ", "   \\ | /  ", "    /\\  . ", "   /::\\   ", "  /::'    ", " /'       "]:
-        b(w(seni, KUNING), "tengah")
-    b()
-    b(w("Misi selesai!", TEBAL), "tengah")
-    b(m["nama"], "tengah")
-    b()
-    hadiah = [(f"+{m['xp']}", "XP", KUNING)]
-    if m["bonus"]:
-        hadiah.append((f"+{bonus}m", "bonus layar", HIJAU))
-    kotak_ganda(hadiah)
-    b(w("Bonus layar mengikuti batas bonus offline", ABU), "tengah")
-    b(w(f"(maks. {ds.BONUS_MAKS} menit/hari).", ABU), "tengah")
-    b()
-    tombol(1, "Lihat Level Saya", BIRU)
-    tombol(2, "Ambil misi lain", KUNING)
-    t.penutup()
+def tampilkan_misi_selesai(misi, hasil_xp, bonus_didapat, lencana_baru, nama_anak):
+    tampilan.clear_terminal()
+    tampilan.konfeti(4)
+    tampilan.atas()
+    for baris_seni in ["  *  .  o ", "   \\ | /  ", "    /\\  . ", "   /::\\   ",
+                       "  /::'    ", " /'       "]:
+        tampilan.baris_tengah(tampilan.warna(baris_seni, tampilan.WARNA_ORANYE))
+    tampilan.baris()
+    tampilan.baris_tengah(tampilan.warna("Misi selesai!", tampilan.WARNA_HIJAU, tebal=True))
+    tampilan.baris_tengah(misi["nama"])
+    tampilan.pemisah()
 
-    if t.tanya("\nPilih: ") == "1":
-        level.tampilkan(nama)
+    daftar_hadiah = [(f"+{misi['xp']} XP", "Hadiah", tampilan.WARNA_ORANYE)]
+    if misi["bonus"]:
+        daftar_hadiah.append((f"+{bonus_didapat}m", "Bonus layar", tampilan.WARNA_HIJAU))
+    _cetak_hadiah(daftar_hadiah)
+    tampilan.baris_tengah("Bonus layar mengikuti batas bonus offline")
+    tampilan.baris_tengah(f"(maks. {datastore.BONUS_MAKS} menit/hari).")
+    if lencana_baru:
+        tampilan.pemisah()
+        tampilan.baris_tengah(tampilan.warna(
+            "★ Lencana baru: " + ", ".join(lencana_baru), tampilan.WARNA_UNGU, tebal=True))
+    tampilan.pemisah()
+    _cetak_tombol(1, "Lihat Level Saya", tampilan.WARNA_BIRU)
+    _cetak_tombol(2, "Ambil misi lain", tampilan.WARNA_ORANYE)
+    tampilan.bawah()
+
+    if tampilan.tanya("\nPilih: ") == "1":
+        level.tampilkan(nama_anak)
+
+
+# alias lama, kalau file lain masih memanggil misi.layar_selesai(...)
+layar_selesai = tampilkan_misi_selesai

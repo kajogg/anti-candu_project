@@ -1,4 +1,5 @@
 """
+namafile: umum/data_helper.py
 Helper operasi file .txt (tanpa database).
 Format: satu baris = satu data, kolom dipisah '|'.
 

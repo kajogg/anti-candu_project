@@ -1,14 +1,19 @@
-"""Beranda / Hari Ini untuk Mode Anak """
+"""Beranda / Hari Ini untuk Mode Anak."""
 from anak import datastore as ds
 from anak import level
-from anak import misi as ui
-from anak import tampilan as t
+from umum import tampilan as t
 
 
 def _status_waktu(pakai, batas):
     sisa = max(0, batas - pakai)
     persen = round(pakai / batas * 100) if batas else (100 if pakai else 0)
     return sisa, min(100, persen)
+
+
+def _bagian(judul):
+    """Pemisah + judul bagian di dalam kotak."""
+    t.pemisah()
+    t.subjudul(t.warna(judul, t.WARNA_ORANYE, tebal=True))
 
 
 def tampilkan(nama):
@@ -26,47 +31,43 @@ def tampilkan(nama):
     progres_xp = max(0, data_level["xp"] - xp_awal)
     rentang_xp = max(1, (xp_berikut - xp_awal) if xp_berikut else target_xp)
 
-    t.kepala("Beranda / Hari Ini", nama)
-    ui.kartu([
-        ui.w(f"Hai, {nama}!", ui.TEBAL),
-        "Senang melihatmu kembali.",
-        "Yuk, jalani hari dengan seimbang!",
-    ], ui.UNGU)
+    t.kepala_halaman("Beranda / Hari Ini", nama)
+    t.baris("  " + t.warna(f"Hai, {nama}!", t.WARNA_UNGU, tebal=True))
+    t.baris("  Senang melihatmu kembali.")
+    t.baris("  Yuk, jalani hari dengan seimbang!")
 
-    t.subjudul("Sisa waktu layar hari ini")
-    ui.kartu([
-        f"{t.bar(pakai, batas, 36)}  {persen}%",
-        f"Terpakai : {pakai} menit",
-        f"Batas    : {batas} menit",
-        f"Sisa     : {sisa} menit" if sisa else "Sisa     : batas harian tercapai",
-    ], ui.HIJAU)
+    _bagian("Sisa waktu layar hari ini")
+    # batas 0 tetapi sudah ada pemakaian -> bar penuh
+    t.baris(f"  {t.progress_bar(persen, 36)}  {persen}%")
+    t.baris(f"  Terpakai : {pakai} menit")
+    t.baris(f"  Batas    : {batas} menit")
+    t.baris(f"  Sisa     : {sisa} menit" if sisa else "  Sisa     : batas harian tercapai")
 
-    t.subjudul("Misi aktif")
+    _bagian("Misi aktif")
     if misi_aktif:
-        for m in misi_aktif[:2]:
+        for nomor_misi, m in enumerate(misi_aktif[:2]):
+            if nomor_misi:
+                t.baris()
             status = "Berjalan" if m["status"] == "berjalan" else "Belum dimulai"
-            ui.kartu([
-                ui.w(m["nama"][:46], ui.TEBAL),
-                f"Status: {status}",
-                f"Progres: {m['progres']}/{m['target']} {m['satuan']}",
-            ], ui.BIRU)
+            t.baris("  " + t.warna(m["nama"][:46], t.WARNA_BIRU, tebal=True))
+            t.baris(f"  Status: {status}")
+            t.baris(f"  Progres: {m['progres']}/{m['target']} {m['satuan']}")
         if len(misi_aktif) > 2:
-            ui.b(f"  + {len(misi_aktif) - 2} misi lainnya", "tengah")
+            t.baris_tengah(f"+ {len(misi_aktif) - 2} misi lainnya")
     else:
-        ui.kartu(["Semua misi sudah selesai. Hebat!"], ui.HIJAU)
+        t.baris("  " + t.warna("Semua misi sudah selesai. Hebat!", t.WARNA_HIJAU))
 
-    t.subjudul("Pintasan aktivitas")
-    ui.kartu([
-        "[4] Misi       - lihat dan kerjakan misi",
-        "[5] Aktivitas  - catat kegiatan offline",
-        "[3] Notifikasi - lihat pesan untukmu",
-    ], ui.KUNING)
+    _bagian("Pintasan aktivitas")
+    t.baris("  [4] Misi       - lihat dan kerjakan misi")
+    t.baris("  [5] Aktivitas  - catat kegiatan offline")
+    t.baris("  [3] Notifikasi - lihat pesan untukmu")
 
-    t.subjudul("Poin dan level")
-    ui.kartu([
-        ui.w(f"Level {nomor} - {judul_level}", ui.TEBAL),
-        f"{t.bar(progres_xp, rentang_xp, 36)}  {progres_xp}/{rentang_xp} XP",
-        f"Total poin: {data_level['xp']} XP",
-        f"Lencana: {len(data_level.get('lencana', []))}",
-    ], ui.UNGU)
-    t.penutup()
+    _bagian("Poin dan level")
+    t.baris("  " + t.warna(f"Level {nomor} - {judul_level}", t.WARNA_UNGU, tebal=True))
+    # XP dibuat hijau terus: mendekati level berikutnya bukan peringatan
+    terisi = round(min(progres_xp, rentang_xp) / rentang_xp * 36)
+    bar_xp = t.warna("█" * terisi, t.WARNA_HIJAU) + "░" * (36 - terisi)
+    t.baris(f"  {bar_xp}  {progres_xp}/{rentang_xp} XP")
+    t.baris(f"  Total poin: {data_level['xp']} XP")
+    t.baris(f"  Lencana: {len(data_level.get('lencana', []))}")
+    t.bawah()
