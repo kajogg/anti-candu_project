@@ -11,15 +11,24 @@ Diimpor oleh orangtua/metodeOrangtua.py:
     mulai_sesi(id_keluarga)                  -> dipanggil sekali setelah login
     menu_profil(id_keluarga, nama_keluarga)  -> mengembalikan "logout" bila sesi
                                                 diakhiri, selain itu None
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
 """
 from datetime import datetime
 
+from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     PEMISAH, EMAIL_KOSONG, PIN_MIN, PIN_MAKS,
     baca_data, perbarui_baris, ambil_keluarga, ubah_pin, pin_valid, catat_log,
 )
-from umum.login import cek_exit, clear_terminal, verifikasi_pin, MAKS_PERCOBAAN
-from umum.tampilan import judul, baris, garis, garis_tebal, jeda, pesan_kotak, format_durasi
+from umum.login import cek_exit, clear_terminal, input_pin, verifikasi_pin, MAKS_PERCOBAAN
+from umum.tampilan import (
+    judul, baris, atas, bawah, pemisah, jeda, pesan_kotak, format_durasi,
+)
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 MAKS_RIWAYAT = 10  # jumlah baris riwayat terbaru yang ditampilkan
 
@@ -31,6 +40,7 @@ _sesi = {"id": None, "mulai": None}
 
 def mulai_sesi(id_keluarga):
     """Tandai Mode Orang Tua aktif untuk id_keluarga (dipanggil setelah login)."""
+    kunci_ctrl_c()
     _sesi["id"] = id_keluarga
     _sesi["mulai"] = datetime.now()
 
@@ -44,6 +54,11 @@ def tanya(prompt):
     return jawaban
 
 
+def tanya_pin(prompt):
+    """Input PIN tersamar (*). Hanya angka; Enter kosong = batal."""
+    return input_pin(prompt).strip()
+
+
 def tanya_yn(prompt):
     """Tanya y/n sampai jawabannya valid. Mengembalikan True untuk 'y'."""
     while True:
@@ -55,12 +70,12 @@ def tanya_yn(prompt):
 
 def konfirmasi_pin(id_keluarga):
     """
-    Minta PIN saat ini (maks MAKS_PERCOBAAN kali). Ketik 'batal' untuk berhenti.
+    Minta PIN saat ini (maks MAKS_PERCOBAAN kali). Enter kosong untuk berhenti.
     Mengembalikan True hanya jika PIN benar.
     """
     for percobaan in range(1, MAKS_PERCOBAAN + 1):
-        pin = tanya("Masukkan PIN saat ini (ketik 'batal' untuk membatalkan): ")
-        if pin.lower() == "batal":
+        pin = tanya_pin("Masukkan PIN saat ini (Enter = batal): ")
+        if pin == "":
             return False
         if verifikasi_pin(id_keluarga, pin):
             return True
@@ -122,19 +137,20 @@ def info_orangtua(id_keluarga):
 
         clear_terminal()
         judul("Info Orang Tua")
+        atas()
         baris()
         baris(f"  ID keluarga    : {keluarga['id']}")
         baris(f"  Nama keluarga  : {keluarga['nama']}")
         baris(f"  Email          : {email}")
         baris(f"  PIN            : {pin}")
         baris()
-        garis()
+        pemisah()
         baris("  Ringkasan")
         baris(f"  Profil anak terdaftar : {jumlah_anak}")
         baris()
-        garis()
+        pemisah()
         baris("  [T] Tampilkan/sembunyikan PIN    [Enter] Kembali")
-        garis()
+        bawah()
 
         pilihan = tanya("\nPilihan: ").lower()
         if pilihan == "t":
@@ -157,6 +173,7 @@ def info_orangtua(id_keluarga):
 
 def tampilkan_privasi():
     judul("Privasi Data")
+    atas()
     baris()
     baris("  - Semua data disimpan lokal di perangkat ini,")
     baris("    dalam file .txt di folder data/.")
@@ -166,7 +183,7 @@ def tampilkan_privasi():
     baris("  - PIN tersimpan apa adanya di keluarga.txt, jadi")
     baris("    jaga akses ke folder data/ agar tetap aman.")
     baris()
-    garis()
+    bawah()
 
 
 def lihat_riwayat(id_keluarga, nama_file):
@@ -180,15 +197,18 @@ def lihat_riwayat(id_keluarga, nama_file):
     else:
         judul("Riwayat Notifikasi", f"{len(terbaru)} dari {len(data)} notifikasi terbaru")
 
+    atas()
     if not terbaru:
         baris()
         baris("  Belum ada data riwayat.")
         baris()
-        garis()
+        bawah()
         jeda()
         return
 
-    for k in terbaru:
+    for i, k in enumerate(terbaru):
+        if i > 0:
+            pemisah()
         if nama_file == "log_perubahan.txt":
             # id|kategori|keterangan|pelaku|waktu
             baris(f"  {k[4][:16]}  [{k[1]}]")
@@ -199,11 +219,11 @@ def lihat_riwayat(id_keluarga, nama_file):
             tanda = " " if sudah else "*"
             baris(f"  {tanda} {k[4][:16]}  ({k[1]})")
             baris(f"    {k[2]}")
-        garis()
 
     if nama_file == "notifikasi.txt":
+        pemisah()
         baris("  * = belum dibaca")
-        garis()
+    bawah()
     jeda()
 
 
@@ -213,22 +233,23 @@ def bersihkan_riwayat(id_keluarga, pelaku):
 
     clear_terminal()
     judul("Bersihkan Riwayat")
+    atas()
     baris()
     baris("  1. Riwayat perubahan")
     baris("  2. Riwayat notifikasi")
     baris("  3. Keduanya")
-    baris("  0. Batal")
+    baris("  Enter. Kembali ke beranda")
     baris()
-    garis()
+    bawah()
 
-    pilihan = tanya("\nPilih (0-3): ")
+    pilihan = tanya("\nPilih (1-3, Enter = kembali): ")
     target = {
         "1": ["log_perubahan.txt"],
         "2": ["notifikasi.txt"],
         "3": ["log_perubahan.txt", "notifikasi.txt"],
     }.get(pilihan)
 
-    if pilihan == "0":
+    if pilihan == "":
         return
     if target is None:
         print("\nPilihan tidak valid!")
@@ -278,20 +299,21 @@ def menu_privasi(id_keluarga):
     while True:
         clear_terminal()
         tampilkan_privasi()
+        atas()
         baris("  1. Lihat riwayat perubahan")
         baris("  2. Lihat riwayat notifikasi")
         baris("  3. Bersihkan riwayat")
-        baris("  0. Kembali")
-        garis()
+        baris("  Enter. Kembali ke beranda")
+        bawah()
 
-        pilihan = tanya("\nPilih (0-3): ")
+        pilihan = tanya("\nPilih (1-3, Enter = kembali): ")
         if pilihan == "1":
             lihat_riwayat(id_keluarga, "log_perubahan.txt")
         elif pilihan == "2":
             lihat_riwayat(id_keluarga, "notifikasi.txt")
         elif pilihan == "3":
             bersihkan_riwayat(id_keluarga, pelaku)
-        elif pilihan == "0":
+        elif pilihan == "":
             return
         else:
             print("\nPilihan tidak valid!")
@@ -303,8 +325,8 @@ def menu_privasi(id_keluarga):
 def minta_pin_baru(pin_lama):
     """Minta PIN baru + ulangi. Mengembalikan PIN, atau None jika dibatalkan."""
     while True:
-        pin = tanya(f"PIN baru ({PIN_MIN}-{PIN_MAKS} digit, 'batal' untuk keluar): ")
-        if pin.lower() == "batal":
+        pin = tanya_pin(f"PIN baru ({PIN_MIN}-{PIN_MAKS} digit, Enter = batal): ")
+        if pin == "":
             return None
 
         ok, alasan = pin_valid(pin)
@@ -315,7 +337,7 @@ def minta_pin_baru(pin_lama):
             print("PIN baru tidak boleh sama dengan PIN lama.\n")
             continue
 
-        ulang = tanya("Ulangi PIN baru: ")
+        ulang = tanya_pin("Ulangi PIN baru: ")
         if ulang != pin:
             print("PIN tidak sama, silahkan ulangi!\n")
             continue
@@ -373,18 +395,19 @@ def menu_mode(id_keluarga):
 
         clear_terminal()
         judul("Mode Orang Tua")
+        atas()
         baris()
         baris("  Status       : AKTIF")
         baris(f"  Aktif sejak  : {sejak}")
         baris(f"  Lama sesi    : {durasi}")
         baris()
-        garis()
+        pemisah()
         baris("  1. Kunci Mode Orang Tua (kembali ke login)")
         baris("  2. Keluar dari aplikasi")
-        baris("  0. Kembali ke menu profil")
-        garis()
+        baris("  Enter. Kembali ke beranda")
+        bawah()
 
-        pilihan = tanya("\nPilih (0-2): ")
+        pilihan = tanya("\nPilih (1-2, Enter = kembali): ")
 
         if pilihan == "1":
             catat_log("Sesi", "Mode Orang Tua dikunci", pelaku)
@@ -401,7 +424,7 @@ def menu_mode(id_keluarga):
                 cek_exit("exit")  # mencetak pesan penutup lalu keluar bersih
             # jika n: tetap di menu ini
 
-        elif pilihan == "0":
+        elif pilihan == "":
             return None
 
         else:
@@ -416,6 +439,8 @@ def menu_profil(id_keluarga, nama_keluarga):
     Loop menu Profil. Mengembalikan "logout" bila Mode Orang Tua dikunci,
     atau None bila pengguna kembali ke menu utama.
     """
+    kunci_ctrl_c()
+
     while True:
         keluarga = ambil_keluarga(id_keluarga)
         if not keluarga:
@@ -426,16 +451,16 @@ def menu_profil(id_keluarga, nama_keluarga):
 
         clear_terminal()
         judul("Profil", f"Keluarga {nama_keluarga}")
+        atas()
         baris()
         baris("  1. Info orang tua")
         baris("  2. Privasi dan riwayat")
         baris("  3. Ubah PIN")
-        baris("  4. Mode Orang Tua / Keluar")
-        baris("  0. Kembali ke menu utama")
+        baris("  Enter. Kembali ke beranda")
         baris()
-        garis()
+        bawah()
 
-        pilihan = tanya("\nPilih (0-4): ")
+        pilihan = tanya("\nPilih (1-3, Enter = kembali): ")
 
         if pilihan == "1":
             info_orangtua(id_keluarga)
@@ -443,10 +468,7 @@ def menu_profil(id_keluarga, nama_keluarga):
             menu_privasi(id_keluarga)
         elif pilihan == "3":
             menu_ubah_pin(id_keluarga)
-        elif pilihan == "4":
-            if menu_mode(id_keluarga) == "logout":
-                return "logout"
-        elif pilihan == "0":
+        elif pilihan == "":
             return None
         else:
             print("\nPilihan tidak valid!")

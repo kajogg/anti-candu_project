@@ -1,8 +1,13 @@
 """Baca/tulis data Mode Anak di folder data/ (format sama dengan file lain: pemisah '|').
-
+nama file: anak/datastore.py
   data/misi.txt       id|anak|nama|kategori|target|satuan|xp|bonus_menit|status|progres|tanggal_selesai|bukti
   data/aktivitas.txt  tanggal|anak|jenis|durasi_menit|bonus_menit|catatan
   data/level.txt      anak|xp|skor_layar|f_durasi|f_malam|f_jeda|f_offline|tren_7_hari|lencana
+
+Dibaca saja, formatnya mengikuti Mode Orang Tua:
+  data/anak.txt        id|nama|usia|id_keluarga
+  data/aturan.txt      id_anak|jenis_aturan|jam_mulai|jam_selesai|hari|pengecualian
+  data/penggunaan.txt  id_anak|tanggal|kategori|menit[|jam_mulai]
 
 Pada data contoh, tanggal boleh ditulis HARI_INI / H-1 / H-2 ... agar selalu terlihat baru;
 setelah file ditulis ulang otomatis menjadi tanggal asli (YYYY-MM-DD).
@@ -13,6 +18,7 @@ import os
 # Lokasi file: anti-candu_project/data/  (sama pola dengan umum/login.py)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
+FILE_ANAK = os.path.join(DATA_DIR, "anak.txt")
 FILE_MISI = os.path.join(DATA_DIR, "misi.txt")
 FILE_AKTIVITAS = os.path.join(DATA_DIR, "aktivitas.txt")
 FILE_LEVEL = os.path.join(DATA_DIR, "level.txt")
@@ -22,6 +28,7 @@ FILE_PENGINGAT = os.path.join(DATA_DIR, "pengingat.txt")
 
 PEMISAH = "|"
 BONUS_MAKS = 30  # maksimal bonus menit layar per hari (sesuai README tim)
+HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 
 # Tarif bonus aktivitas (sesuai README tim): bonus = durasi x tarif
 TARIF = {"Baca": 0.5, "Olahraga": 0.5, "Rumah": 0.5, "Belajar": 0.3, "Kreatif": 0.4}
@@ -38,21 +45,9 @@ LABEL_JENIS = {
 HEADER_MISI = "# id|anak|nama|kategori|target|satuan|xp|bonus_menit|status|progres|tanggal_selesai|bukti"
 HEADER_AKTIVITAS = "# tanggal|anak|jenis|durasi_menit|bonus_menit|catatan"
 HEADER_LEVEL = "# anak|xp|skor_layar|f_durasi|f_malam|f_jeda|f_offline|tren_7_hari|lencana"
-HEADER_ATURAN = "# anak|batas_harian_menit"
-HEADER_PENGGUNAAN = "# tanggal|anak|durasi_menit"
 HEADER_PENGINGAT = "# anak|status (aktif/nonaktif)"
 
-# Data contoh Liandra. Aturan dan penggunaan merupakan data ringkasan harian layar.
-SEED_ATURAN = ["Raka|120"]
-SEED_PENGGUNAAN = [
-    "HARI_INI|Raka|105",
-    "H-1|Raka|90",
-    "H-2|Raka|80",
-    "H-3|Raka|110",
-    "H-4|Raka|70",
-    "H-5|Raka|100",
-    "H-6|Raka|65",
-]
+# Data contoh Liandra. Aturan dan penggunaan diisi oleh Mode Orang Tua.
 SEED_PENGINGAT = ["Raka|aktif"]
 
 SEED_MISI = """1|Raka|Baca buku 20 menit|Baca|20|menit|30|10|berjalan|8|-|-
@@ -122,10 +117,6 @@ def siapkan_file():
         _tulis_mentah(FILE_AKTIVITAS, HEADER_AKTIVITAS, SEED_AKTIVITAS)
     if not os.path.exists(FILE_LEVEL):
         _tulis_mentah(FILE_LEVEL, HEADER_LEVEL, SEED_LEVEL)
-    if not os.path.exists(FILE_ATURAN):
-        _tulis_mentah(FILE_ATURAN, HEADER_ATURAN, SEED_ATURAN)
-    if not os.path.exists(FILE_PENGGUNAAN):
-        _tulis_mentah(FILE_PENGGUNAAN, HEADER_PENGGUNAAN, SEED_PENGGUNAAN)
     if not os.path.exists(FILE_PENGINGAT):
         _tulis_mentah(FILE_PENGINGAT, HEADER_PENGINGAT, SEED_PENGINGAT)
 
@@ -273,40 +264,73 @@ def siapkan_anak(anak):
 
 
 # ------------------------------------------------------ DATA HARIAN (LIANDRA)
-def batas_layar_harian(anak, bawaan=120):
-    """Ambil batas layar harian anak dari data/aturan.txt.
-
-    Format: anak|batas_harian_menit
-    Nilai bawaan dipakai bila profil belum memiliki aturan.
+def cari_id_anak(anak):
+    """Cocokkan nama anak ke id_anak di anak.txt. None jika tidak terdaftar.
+    Jika ada nama kembar, yang dipakai baris pertama.
     """
-    siapkan_file()
-    for p in _baca_mentah(FILE_ATURAN, 2):
-        if p[0].lower() == anak.lower():
-            try:
-                return max(0, int(p[1]))
-            except ValueError:
-                break
-    return bawaan
+    for p in _baca_mentah(FILE_ANAK, 4):
+        if p[1].lower() == anak.lower():
+            return p[0]
+    return None
+
+
+def _menit_dari_jam(teks):
+    """'HH:MM' -> menit sejak 00:00, atau None jika format salah."""
+    try:
+        jam, menit = teks.split(":")
+        return int(jam) * 60 + int(menit)
+    except ValueError:
+        return None
+
+
+def _batas_bawaan():
+    """Samakan dengan BATAS_DEFAULT milik Menu Aturan."""
+    try:
+        from orangtua.menu_aturan import BATAS_DEFAULT
+        return BATAS_DEFAULT
+    except ImportError:
+        return 120
+
+
+def batas_layar_harian(anak):
+    """Batas layar hari ini (menit), dihitung sama seperti Beranda orang tua:
+    jumlah (jam_selesai - jam_mulai) semua aturan 'Batas' yang berlaku hari ini.
+    """
+    id_anak = cari_id_anak(anak)
+    singkat = HARI_SINGKAT[hari_ini().weekday()]
+    total = 0
+    ada = False
+
+    for p in _baca_mentah(FILE_ATURAN, 6):
+        if p[0] != id_anak or "batas" not in p[1].lower():
+            continue
+        hari = p[4].lower()
+        if hari not in ("", "-", "setiap hari", "semua") and singkat not in hari:
+            continue
+        mulai, selesai = _menit_dari_jam(p[2]), _menit_dari_jam(p[3])
+        if mulai is None or selesai is None or selesai <= mulai:
+            continue
+        total += selesai - mulai
+        ada = True
+
+    return total if ada else _batas_bawaan()
 
 
 def baca_penggunaan(anak, tanggal=None):
-    """Baca catatan waktu layar dari data/penggunaan.txt.
-
-    Format: tanggal|anak|durasi_menit. Tanggal mendukung HARI_INI dan H-n.
-    """
-    siapkan_file()
+    """Baca catatan waktu layar anak dari data/penggunaan.txt."""
+    id_anak = cari_id_anak(anak)
     hasil = []
-    for p in _baca_mentah(FILE_PENGGUNAAN, 3):
-        if p[1].lower() != anak.lower():
+    for p in _baca_mentah(FILE_PENGGUNAAN, 4):
+        if p[0] != id_anak:
             continue
-        tgl = tanggal_nyata(p[0])
+        tgl = tanggal_nyata(p[1])
         try:
-            durasi = max(0, int(p[2]))
+            durasi = max(0, int(p[3]))
         except ValueError:
             continue
         if tanggal and tgl != tanggal:
             continue
-        hasil.append({"tanggal": tgl, "anak": p[1], "durasi": durasi})
+        hasil.append({"tanggal": tgl, "anak": anak, "durasi": durasi})
     return hasil
 
 

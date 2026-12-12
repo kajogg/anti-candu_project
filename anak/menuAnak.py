@@ -3,85 +3,104 @@ import os
 import sys
 
 # supaya file ini juga bisa dijalankan langsung: python anak/menuAnak.py
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
+FOLDER_PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if FOLDER_PROJECT not in sys.path:
+    sys.path.insert(0, FOLDER_PROJECT)
 
-from anak import aktivitas, datastore as ds, integrasi, level, misi  # noqa: E402
+from anak import aktivitas, datastore, integrasi, level, misi  # noqa: E402
 from anak import beranda, laporan, notifikasiAnak  # noqa: E402
-from anak import tampilan as t  # noqa: E402
+from umum import tampilan  # noqa: E402
+
+WARNA_MERAH = "\033[38;5;196m"
 
 
 def pilih_anak():
-    """Pilih profil anak dari anak.txt; kalau belum ada, anak mengetik namanya."""
-    terdaftar = integrasi.daftar_anak()
-    t.judul("Mode Anak")
-    if terdaftar:
-        t.baris()
-        t.baris("  Siapa yang main hari ini?")
-        t.baris()
-        for i, nama in enumerate(terdaftar, 1):
-            t.baris(f"    {i}. {nama}")
-        t.baris()
-        t.penutup()
+    """Pilih profil anak dari anak.txt; kalau belum ada, anak mengetik namanya.
+    Mengembalikan None jika hanya menekan Enter (kembali ke pemilihan role)."""
+    daftar_anak_terdaftar = integrasi.daftar_anak()
+    tampilan.judul_terbuka("Mode Anak")
+
+    if daftar_anak_terdaftar:
+        tampilan.baris()
+        tampilan.baris("  Siapa yang main hari ini?")
+        tampilan.baris()
+        for nomor, nama_anak in enumerate(daftar_anak_terdaftar, 1):
+            tampilan.baris(f"    {nomor}. {nama_anak}")
+        tampilan.baris()
+        tampilan.baris("  Tekan Enter untuk kembali ke pemilihan role")
+        tampilan.bawah()
         while True:
-            jawab = t.tanya("\nPilih nomor (0 = kembali): ")
-            if jawab == "0":
+            jawaban = tampilan.tanya("\nPilih nomor yang sesuai: ")
+            if jawaban == "":
                 return None
-            if jawab.isdigit() and 1 <= int(jawab) <= len(terdaftar):
-                return terdaftar[int(jawab) - 1]
+            if jawaban.isdigit() and 1 <= int(jawaban) <= len(daftar_anak_terdaftar):
+                return daftar_anak_terdaftar[int(jawaban) - 1]
             print("Pilihan tidak valid!")
-    t.baris()
-    t.baris("  Halo! Siapa namamu?")
-    t.baris()
-    t.penutup()
+
+    tampilan.baris()
+    tampilan.baris("  Halo! Siapa namamu?")
+    tampilan.baris()
+    tampilan.baris("  Tekan Enter untuk kembali ke pemilihan role")
+    tampilan.bawah()
     while True:
-        nama = t.tanya("\nMasukkan nama kamu (0 = kembali): ")
-        if nama == "0":
+        nama_anak = tampilan.tanya("\nMasukkan nama kamu: ")
+        if nama_anak == "":
             return None
-        if nama == "":
-            print("Nama tidak boleh kosong!")
-        elif ds.PEMISAH in nama:
-            print(f"Nama tidak boleh mengandung karakter '{ds.PEMISAH}'!")
+        elif datastore.PEMISAH in nama_anak:
+            print(f"Nama tidak boleh mengandung karakter '{datastore.PEMISAH}'!")
         else:
-            return nama
+            return nama_anak
 
 
-def menu_anak(nama):
+def _tampilkan_menu(nama_anak):
+    # Jumlah pesan yang belum dibaca, ditampilkan seperti lonceng di menu orang tua.
+    baru = sum(1 for n in notifikasiAnak._milik_anak(nama_anak) if n[3].lower() == "belum")
+    lonceng = "(N) Notifikasi"
+    if baru > 0:
+        lonceng += f" *{baru}"
+    lonceng = tampilan.warna(lonceng, tampilan.WARNA_ORANYE, tebal=True)
+
+    tampilan.menu_bawah("1. Beranda", "2. Laporan", "3. Misi")
+    tampilan.menu_bawah("4. Aktivitas", "5. Level", lonceng)
+    tampilan.menu_bawah(tampilan.warna("0. Logout", WARNA_MERAH, tebal=True))
+
+
+def menu_anak(nama_anak):
     """Menu anak: tiga menu harian Liandra + tiga menu gamifikasi Fadhli."""
-    ds.siapkan_anak(nama)
+    datastore.siapkan_anak(nama_anak)
     while True:
-        t.clear_terminal()
-        beranda.tampilkan(nama)
-        t.menu_bawah("1. Beranda", "2. Laporan", "3. Notifikasi")
-        t.menu_bawah("4. Misi", "5. Aktivitas", "6. Level", "0. Kembali")
-        pilihan = t.tanya("\nPilih menu (0-6): ")
+        tampilan.clear_terminal()
+        beranda.tampilkan(nama_anak)
+        _tampilkan_menu(nama_anak)
+        pilihan_menu = tampilan.tanya("\nPilih menu (0-5/N): ").lower()
 
-        if pilihan == "1":
-            # Beranda ditampilkan setiap kali loop dimulai.
-            continue
-        elif pilihan == "2":
-            laporan.tampilkan(nama)
-        elif pilihan == "3":
-            notifikasiAnak.tampilkan(nama)
-        elif pilihan == "4":
-            misi.tampil_daftar(nama)
-        elif pilihan == "5":
-            aktivitas.tampil_menu(nama)
-        elif pilihan == "6":
-            level.tampilkan(nama)
-        elif pilihan in ("0", ""):
-            return
+        if pilihan_menu == "0":
+            return  # Logout: kembali ke layar pilih anak.
+        elif pilihan_menu == "1":
+            continue  # Beranda ditampilkan setiap kali loop dimulai.
+        elif pilihan_menu == "2":
+            laporan.tampilkan(nama_anak)
+        elif pilihan_menu == "n":
+            notifikasiAnak.tampilkan(nama_anak)
+        elif pilihan_menu == "3":
+            misi.tampil_daftar(nama_anak)
+        elif pilihan_menu == "4":
+            aktivitas.tampil_menu(nama_anak)
+        elif pilihan_menu == "5":
+            level.tampilkan(nama_anak)
         else:
-            t.pesan("Pilihan tidak valid!")
-            t.tekan_enter()
+            tampilan.pesan("Pilihan tidak valid!")
+            tampilan.jeda()
 
 
 def jalankan_anak():
-    """Pilih profil anak, lalu buka menu untuk profil tersebut."""
-    nama = pilih_anak()
-    if nama is not None:
-        menu_anak(nama)
+    """Pilih profil anak, buka menunya, dan ulangi setiap kali logout."""
+    while True:
+        tampilan.clear_terminal()
+        nama_anak = pilih_anak()
+        if nama_anak is None:
+            return
+        menu_anak(nama_anak)
 
 
 if __name__ == "__main__":

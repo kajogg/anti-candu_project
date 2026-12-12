@@ -3,8 +3,8 @@ import os
 from datetime import datetime
 
 from anak import datastore as ds
-from anak import misi as ui
-from anak import tampilan as t
+from anak import integrasi
+from umum import tampilan as t
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_NOTIF = os.path.join(BASE_DIR, "data", "notifikasi.txt")
@@ -59,34 +59,41 @@ def _waktu_lalu(teks):
 def _daftar_notifikasi(nama):
     semua = _milik_anak(nama)
     belum = sum(1 for n in semua if n[3].lower() == "belum")
-    t.subjudul(f"Pesan untuk {nama} ({belum} belum dibaca)")
+    t.subjudul(t.warna(f"Pesan untuk {nama} ({belum} belum dibaca)",
+                       t.WARNA_ORANYE, tebal=True))
+    t.baris()
     if not semua:
-        ui.kartu(["Belum ada notifikasi untukmu."], ui.ABU)
+        t.baris("  Belum ada notifikasi untukmu.")
+        t.baris()
         return
     for notif in semua:
         simbol = SIMBOL.get(notif[5].lower(), "(i)")
-        status = "BARU" if notif[3].lower() == "belum" else "Sudah dibaca"
-        ui.kartu([
-            ui.w(f"{simbol} {notif[2][:46]}", ui.TEBAL),
-            f"{_waktu_lalu(notif[4])}  |  {status}",
-        ], ui.KUNING if status == "BARU" else ui.ABU)
+        baru = notif[3].lower() == "belum"
+        teks = f"{simbol} {notif[2][:46]}"
+        status = t.warna("BARU", t.WARNA_ORANYE, tebal=True) if baru else "Sudah dibaca"
+        t.baris("  " + (t.warna(teks, t.GAYA_TEBAL) if baru else teks))
+        t.baris(f"      {_waktu_lalu(notif[4])}  |  {status}")
+        t.baris()
 
 
 def _pengaturan_pengingat(nama):
     aktif = ds.status_pengingat(nama)
-    ui.kartu([
-        "Pengingat penggunaan layar",
-        f"Status saat ini: {'AKTIF' if aktif else 'NONAKTIF'}",
-        "Pengaturan ini disimpan untuk profil anak ini.",
-    ], ui.HIJAU if aktif else ui.ABU)
+    status = (t.warna("AKTIF", t.WARNA_HIJAU, tebal=True) if aktif
+              else t.warna("NONAKTIF", t.WARNA_ORANYE, tebal=True))
+    t.pemisah()
+    t.baris("  " + t.warna("Pengingat penggunaan layar", t.WARNA_UNGU, tebal=True))
+    t.baris(f"  Status saat ini: {status}")
+    t.baris("  Pengaturan ini disimpan untuk profil anak ini.")
 
 
 def tampilkan(nama):
     while True:
-        t.kepala("Notifikasi", nama)
+        t.kepala_halaman("Notifikasi", nama)
         _daftar_notifikasi(nama)
         _pengaturan_pengingat(nama)
-        t.penutup()
+        t.bawah()
+        # Ditandai setelah tampil, jadi label BARU masih terlihat saat pertama dibuka.
+        integrasi.pesan_untuk_anak(nama, tandai_dibaca=True)
         pilih = t.tanya("\n1. Toggle pengingat   0. Kembali\nPilih: ")
         if pilih in ("0", ""):
             return
@@ -94,7 +101,7 @@ def tampilkan(nama):
             status_baru = not ds.status_pengingat(nama)
             ds.ubah_status_pengingat(nama, status_baru)
             t.pesan("Pengingat sekarang " + ("AKTIF." if status_baru else "NONAKTIF."))
-            t.tekan_enter()
+            t.jeda()
         else:
             t.pesan("Pilihan tidak valid!")
-            t.tekan_enter()
+            t.jeda()

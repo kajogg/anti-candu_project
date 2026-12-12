@@ -1,35 +1,24 @@
 """
 Menu Aturan orang tua.
 
-Per anak:
-  - Batas harian   : tombol + / - (langkah LANGKAH menit, rentang BATAS_MIN..BATAS_MAKS)
-  - Aturan Tidur, Tenang, Sekolah, Belajar, Ibadah:
-        jam mulai-selesai (HH:MM), hari (checkbox), pengecualian
-
-Semua perubahan ditulis ke data/aturan.txt hanya setelah:
-    ringkasan -> "Simpan perubahan?" (y/n) -> verifikasi PIN keluarga
-lalu dicatat ke data/log_perubahan.txt.
-
-Format baris aturan.txt: id_anak|jenis_aturan|jam_mulai|jam_selesai|hari|pengecualian
-Batas harian disimpan sebagai satu baris:
-    id_anak|Batas|00:00|<durasi sebagai HH:MM>|Setiap hari|-
-(format ini yang dibaca batas_harian() di metodeOrangtua.py, jadi beranda
-otomatis ikut berubah).
-
-Dipanggil dari metodeOrangtua.py:
-    menu_aturan(id_keluarga, nama_keluarga)
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
 """
 import re
 
+from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     PEMISAH, baca_data, tambah_data, perbarui_baris, catat_log, teks_valid,
 )
 from umum.login import clear_terminal
 from umum.tampilan import (
-    HARI, judul, baris, garis, jeda, pesan_kotak, centang,
+    HARI, judul, baris, atas, bawah, pemisah, jeda, pesan_kotak, centang,
     format_durasi, progress_bar,
 )
 from orangtua.menu_profil import tanya, tanya_yn, konfirmasi_pin
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 JENIS_ATURAN = ["Tidur", "Tenang", "Sekolah", "Belajar", "Ibadah"]
 JENIS_BATAS = "Batas"
@@ -144,14 +133,15 @@ def pilih_hari(awal):
     while True:
         clear_terminal()
         judul("Pilih Hari")
+        atas()
         baris()
         tampil_hari(terpilih)
         baris()
-        garis()
+        pemisah()
         baris("  1-7 : centang/hapus hari (boleh beberapa: 1 3 5)")
         baris("  a   : semua hari      k : hari kerja (Sen-Jum)")
         baris("  w   : akhir pekan     Enter : selesai")
-        garis()
+        bawah()
         if pesan:
             print(pesan)
             pesan = ""
@@ -233,6 +223,7 @@ def simpan_aturan(kolom_baru, cocok_jenis):
 def tampil_ringkasan(nama_anak, topik, perubahan):
     clear_terminal()
     judul("Ringkasan Perubahan", f"{topik} - {nama_anak}")
+    atas()
     baris()
     for label, lama, baru in perubahan:
         tanda = "" if lama == baru else "  (diubah)"
@@ -240,7 +231,7 @@ def tampil_ringkasan(nama_anak, topik, perubahan):
         baris(f"    Sebelum : {lama}")
         baris(f"    Sesudah : {baru}")
         baris()
-    garis()
+    bawah()
 
 
 def konfirmasi_simpan(id_keluarga):
@@ -280,6 +271,7 @@ def edit_batas(id_keluarga, anak):
     while True:
         clear_terminal()
         judul("Batas Harian", f"{anak['nama']} ({anak['usia']} th)")
+        atas()
         baris()
         baris(f"  Saat ini  : {format_durasi(lama)} ({lama} menit)")
         if baru != lama:
@@ -287,10 +279,10 @@ def edit_batas(id_keluarga, anak):
         baris(f"  [{progress_bar(round(baru / BATAS_MAKS * 100))}]")
         baris(f"  Rentang   : {BATAS_MIN}-{BATAS_MAKS} menit, langkah {LANGKAH}")
         baris()
-        garis()
+        pemisah()
         baris(f"  [+] Tambah {LANGKAH} menit    [-] Kurangi {LANGKAH} menit")
         baris("  [S] Simpan                [B] Kembali tanpa simpan")
-        garis()
+        bawah()
         if pesan:
             print(pesan)
             pesan = ""
@@ -343,6 +335,7 @@ def edit_aturan(id_keluarga, anak, jenis):
 
     clear_terminal()
     judul(f"Aturan {jenis}", f"{anak['nama']} ({anak['usia']} th)")
+    atas()
     baris()
     if lama:
         baris(f"  Saat ini : {lama['mulai']}-{lama['selesai']}")
@@ -354,7 +347,7 @@ def edit_aturan(id_keluarga, anak, jenis):
     baris("  Enter = pertahankan nilai saat ini")
     baris("  Ketik 'batal' kapan saja untuk membatalkan")
     baris()
-    garis()
+    bawah()
     print()
 
     try:
@@ -410,6 +403,7 @@ def menu_aturan_anak(id_keluarga, anak):
     while True:
         clear_terminal()
         judul("Aturan Anak", f"{anak['nama']} ({anak['usia']} th)")
+        atas()
         baris()
         baris(f"  1. Batas harian : {format_durasi(batas_saat_ini(anak['id']))}")
         for nomor, jenis in enumerate(JENIS_ATURAN, start=2):
@@ -417,17 +411,17 @@ def menu_aturan_anak(id_keluarga, anak):
             ringkas = f"{aturan['mulai']}-{aturan['selesai']}  {aturan['hari']}" if aturan else "belum diatur"
             baris(f"  {nomor}. {jenis.ljust(8)}    : {ringkas}")
         baris()
-        baris("  0. Kembali (pilih anak lain)")
+        baris("  Enter. Kembali ke beranda")
         baris()
-        garis()
+        bawah()
 
-        pilihan = tanya("\nPilih (0-6): ")
+        pilihan = tanya("\nPilih (1-6, Enter = kembali): ")
 
         if pilihan == "1":
             edit_batas(id_keluarga, anak)
         elif pilihan in ("2", "3", "4", "5", "6"):
             edit_aturan(id_keluarga, anak, JENIS_ATURAN[int(pilihan) - 2])
-        elif pilihan == "0":
+        elif pilihan == "":
             return
         else:
             print("\nPilihan tidak valid!")
@@ -436,17 +430,20 @@ def menu_aturan_anak(id_keluarga, anak):
 
 def menu_aturan(id_keluarga, nama_keluarga):
     """Pilih anak milik keluarga, lalu kelola aturannya."""
+    kunci_ctrl_c()
+
     while True:
         anak_list = daftar_anak(id_keluarga)
 
         clear_terminal()
         judul("Aturan", f"Keluarga {nama_keluarga}")
+        atas()
         if not anak_list:
             baris()
             baris("  Belum ada profil anak.")
             baris("  Tambahkan profil anak lewat menu Anak.")
             baris()
-            garis()
+            bawah()
             jeda()
             return
 
@@ -455,13 +452,13 @@ def menu_aturan(id_keluarga, nama_keluarga):
         for i, a in enumerate(anak_list, start=1):
             baris(f"  {i}. {a['nama']} ({a['usia']} th)")
         baris()
-        baris("  0. Kembali ke menu utama")
+        baris("  Enter. Kembali ke beranda")
         baris()
-        garis()
+        bawah()
 
-        pilihan = tanya(f"\nPilih (0-{len(anak_list)}): ")
+        pilihan = tanya(f"\nPilih (1-{len(anak_list)}, Enter = kembali): ")
 
-        if pilihan == "0":
+        if pilihan == "":
             return
         if pilihan.isdigit() and 1 <= int(pilihan) <= len(anak_list):
             menu_aturan_anak(id_keluarga, anak_list[int(pilihan) - 1])

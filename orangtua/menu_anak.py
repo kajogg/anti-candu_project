@@ -1,18 +1,25 @@
 """
 Menu Anak: daftar, tambah, detail, dan checklist kelengkapan profil.
 
-Dependensi: umum.data_helper, umum.tampilan, umum.login.
+Dependensi: umum.data_helper, umum.tampilan, umum.login, umum.kunci.
 Modul ini TIDAK diimpor oleh umum/, jadi tidak ada circular import.
+
+Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
 """
+from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     baca_data, tambah_data, buat_id, catat_log,
     tanggal_hari_ini, teks_valid,
 )
 from umum.login import cek_exit, clear_terminal, loading
 from umum.tampilan import (
-    baris, garis, garis_tebal, judul, pesan_kotak, jeda,
+    baris, atas, bawah, pemisah, judul, pesan_kotak, jeda,
     format_durasi, progress_bar, centang,
 )
+
+# Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
+# Aman dipanggil berulang kali.
+kunci_ctrl_c()
 
 MAKS_NAMA = 20
 
@@ -77,19 +84,20 @@ def pakai_hari_ini(id_anak):
 
 def tampilkan_daftar(anak_list):
     judul("Daftar Anak")
+    atas()
     if not anak_list:
         baris()
         baris("  Belum ada profil anak.")
         baris("  Pilih menu 2 untuk menambahkan.")
         baris()
-        garis()
+        bawah()
         return
 
     baris(f"  {'No':<4}{'ID':<8}{'Nama':<24}{'Usia':<6}")
-    garis()
+    pemisah()
     for i, a in enumerate(anak_list, start=1):
         baris(f"  {i:<4}{a['id']:<8}{a['nama'][:22]:<24}{a['usia']} th")
-    garis()
+    bawah()
 
 
 def pilih_anak(anak_list, keterangan):
@@ -103,11 +111,11 @@ def pilih_anak(anak_list, keterangan):
         jeda()
         return None
 
-    print(f"\n{keterangan} (nomor / ID, 0 = batal)")
+    print(f"\n{keterangan} (nomor / ID, Enter = batal)")
     pilihan = input("Pilih: ").strip()
     cek_exit(pilihan)
 
-    if pilihan == "0":
+    if pilihan == "":
         return None
 
     if pilihan.isdigit() and 1 <= int(pilihan) <= len(anak_list):
@@ -203,12 +211,13 @@ def menu_tambah(id_keluarga):
     loading()
     clear_terminal()
     judul("Tambah Anak")
+    atas()
     baris()
     baris(f"  ID    : {id_anak}")
     baris(f"  Nama  : {nama}")
     baris(f"  Usia  : {usia} th")
     baris()
-    garis()
+    bawah()
     pesan_kotak("Profil anak berhasil disimpan ke data/anak.txt")
     if not (level_ok and pakai_ok):
         pesan_kotak("Data level/penggunaan awal belum lengkap.", "!")
@@ -225,12 +234,13 @@ def menu_detail(id_keluarga):
     level = ambil_level(anak["id"])
     clear_terminal()
     judul(f"Detail Anak: {anak['nama']}")
+    atas()
     baris()
     baris(f"  ID          : {anak['id']}")
     baris(f"  Nama        : {anak['nama']}")
     baris(f"  Usia        : {anak['usia']} th")
     baris(f"  ID Keluarga : {anak['id_keluarga']}")
-    garis()
+    pemisah()
     if level:
         baris(f"  Level       : {level[0]}")
         baris(f"  Poin        : {level[1]}")
@@ -239,7 +249,7 @@ def menu_detail(id_keluarga):
     baris(f"  Jumlah aturan : {hitung_aturan(anak['id'])}")
     baris(f"  Jumlah misi   : {hitung_misi(anak['id'])}")
     baris(f"  Pakai hari ini: {format_durasi(pakai_hari_ini(anak['id']))}")
-    garis()
+    bawah()
     jeda()
 
 
@@ -268,18 +278,19 @@ def menu_checklist(id_keluarga):
 
     clear_terminal()
     judul(f"Checklist Profil: {anak['nama']}", f"ID {anak['id']}")
+    atas()
     baris()
     for label, ok in items:
         baris(f"  {centang(ok)} {label}")
     baris()
-    garis()
+    pemisah()
     baris(f"  Kelengkapan : {terpenuhi}/{len(items)} ({persen}%)")
     baris(f"  [{progress_bar(persen)}]")
     if persen < 100:
         baris("  Lengkapi item bertanda [ ] (mis. tambah aturan).")
     else:
         baris("  Profil sudah lengkap.")
-    garis()
+    bawah()
     jeda()
 
 
@@ -288,18 +299,21 @@ def menu_checklist(id_keluarga):
 def tampilkan_menu_anak(id_keluarga):
     jumlah = len(ambil_anak(id_keluarga))
     judul("Menu Anak", f"Keluarga {id_keluarga}  -  {jumlah} anak terdaftar")
+    atas()
     baris()
     baris("  1. Daftar anak")
     baris("  2. Tambah anak")
     baris("  3. Detail anak")
     baris("  4. Checklist kelengkapan profil")
-    baris("  0. Kembali ke beranda")
+    baris("  Enter. Kembali ke beranda")
     baris()
-    garis()
+    bawah()
 
 
 def menu_anak(id_keluarga):
     """Titik masuk menu Anak. Dipanggil dari menu_utama() (pilihan 2)."""
+    kunci_ctrl_c()
+
     aksi = {
         "1": menu_daftar,
         "2": menu_tambah,
@@ -311,10 +325,10 @@ def menu_anak(id_keluarga):
         clear_terminal()
         tampilkan_menu_anak(id_keluarga)
 
-        pilihan = input("\nPilih menu (0-4): ").strip()
+        pilihan = input("\nPilih menu (1-4, Enter = kembali): ").strip()
         cek_exit(pilihan)
 
-        if pilihan == "0":
+        if pilihan == "":
             return
         elif pilihan in aksi:
             aksi[pilihan](id_keluarga)

@@ -4,6 +4,7 @@ from umum.login import (
     clear_terminal,
     greetings,
 )
+from umum.register import register_tersedia
 from orangtua.metodeOrangtua import jalankan_orangtua
 from anak.menuAnak import jalankan_anak
 
@@ -52,14 +53,26 @@ def pilih_role() -> str:
 
 def main():
     greetings()
-    role = pilih_role()
-    loading()
-    clear_terminal()
 
-    if role == "orangtua":
+    # Saat program mulai: kalau belum ada akun keluarga sama sekali,
+    # langsung ke alur orang tua (otomatis register, lalu login).
+    # Kalau sudah ada, lanjut ke pemilihan role seperti biasa.
+    if register_tersedia():
         jalankan_orangtua()
-    else:
-        jalankan_anak()
+        clear_terminal()
+
+    # Ulangi pemilihan role setiap kali menu role selesai.
+    # Keluar program hanya lewat EXIT.
+    while True:
+        role = pilih_role()
+        loading()
+        clear_terminal()
+
+        if role == "orangtua":
+            jalankan_orangtua()
+        else:
+            jalankan_anak()
+            clear_terminal()
 
 
 if __name__ == "__main__":
