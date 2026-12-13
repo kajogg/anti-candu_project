@@ -14,3 +14,6 @@
 13|Fadli|Baca buku 15 menit|Baca|15|menit|30|10|berjalan|3|-|-
 14|Fadli|Main di luar 20 menit|Olahraga|20|menit|30|10|berjalan|0|-|-
 15|Fadli|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
+16|Idan|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
+17|Idan|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
+18|Idan|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
