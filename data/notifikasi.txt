@@ -1,1 +1,3 @@
-1 | ortu | Raka sudah 92% dari batas harian | belum | 2026-12-12 19:46 | peringatan
+1 | ortu | Raka sudah 92% dari batas harian | sudah | 2026-12-12 19:46 | peringatan
+2 | ortu | Fadli mencatat membaca buku 5 menit (+2 menit bonus) | sudah | 2026-12-13 06:38 | aktivitas
+3 | ortu | Fadli mencatat membaca buku 20 menit (+10 menit bonus) | sudah | 2026-12-13 06:43 | aktivitas

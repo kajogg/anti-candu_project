@@ -5,4 +5,5 @@ H-1|Raka|Belajar|40|10|PR matematika
 H-2|Raka|Baca|15|7|Buku dongeng
 H-2|Raka|Kreatif|25|10|Menggambar kucing
 H-3|Raka|Rumah|15|7|Menyapu teras
-H-5|Raka|Baca|20|10|Ensiklopedia hewan
+H-5|Raka|Baca|20|10|Ensiklopedia hewan2026-12-13|Fadli|Baca|5|2|-
+2026-12-13|Fadli|Baca|20|10|-
