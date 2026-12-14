@@ -161,16 +161,25 @@ def minta_nama(id_keluarga):
 
 
 def minta_usia():
-    """Minta usia (bilangan bulat positif). Return None jika dibatalkan."""
+    """Minta usia anak maksimal 13 tahun."""
+
     while True:
         usia = input("Usia anak (kosong = batal): ").strip()
         cek_exit(usia)
 
         if not usia:
             return None
-        if usia.isdigit() and int(usia) > 0:
+
+        if not usia.isdigit() or int(usia) <= 0:
+            print("  Usia harus berupa bilangan bulat positif.")
+
+        elif int(usia) > MAKS_USIA:
+            print("\n  Maaf, anak berusia di atas 13 tahun")
+            print("  tidak dapat didaftarkan ke sistem ini.")
+            print("  Sistem ini ditujukan untuk anak usia maksimal 13 tahun.")
+
+        else:
             return int(usia)
-        print("  Usia harus berupa bilangan bulat positif.")
 
 
 def menu_tambah(id_keluarga):
