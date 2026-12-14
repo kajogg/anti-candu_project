@@ -1,6 +1,4 @@
 """Menu Level: meteran waktu layar, faktor, tren, bonus waktu layar, level & lencana."""
-import math
-
 from anak import datastore
 from umum import tampilan
 
@@ -33,7 +31,6 @@ WARNA_METERAN = [
     tampilan.WARNA_ORANYE, tampilan.WARNA_ORANYE,
 ]
 LEBAR_METERAN = 45
-TINGGI_METERAN = 12
 LEBAR_TREN = 49
 TINGGI_TREN = 5
 
@@ -133,24 +130,19 @@ def _batang(nilai_sekarang, nilai_maksimal, panjang_batang, kode_warna):
 
 # ---------------------------------------------------------------- GRAFIK
 def _cetak_meteran(skor):
-    """Setengah lingkaran 5 warna dengan jarum."""
-    kanvas = [[" "] * LEBAR_METERAN for _ in range(TINGGI_METERAN)]
+    """Meteran mendatar 5 zona: terisi sesuai skor, panah menunjuk posisinya."""
+    posisi = min(LEBAR_METERAN - 1, int(skor * LEBAR_METERAN / 100))
+    lebar_zona = LEBAR_METERAN // len(WARNA_METERAN)
 
-    def taruh_titik(derajat, radius, isi):
-        kolom = round(22 + 22 * radius * math.cos(math.radians(derajat)))
-        baris_kanvas = round(11 - 11 * radius * math.sin(math.radians(derajat)))
-        kanvas[baris_kanvas][kolom] = isi
+    panah = " " * posisi + _tebal("▼") + " " * (LEBAR_METERAN - 1 - posisi)
+    batang = "".join(
+        tampilan.warna("█" if i <= posisi else "░", WARNA_METERAN[i // lebar_zona])
+        for i in range(LEBAR_METERAN)
+    )
+    skala = "0        20       40       60       80    100"
 
-    for sudut in range(0, 181, 2):
-        kode_warna = WARNA_METERAN[min(4, (180 - sudut) // 36)]
-        for radius in (1.0, 0.93, 0.86):
-            taruh_titik(sudut, radius, tampilan.warna("█", kode_warna))
-    for langkah in range(1, 14):
-        taruh_titik(180 - skor * 1.8, langkah / 20, _tebal("•"))
-    kanvas[11][22] = _tebal("●")
-
-    for baris_kanvas in kanvas:
-        tampilan.baris_tengah("".join(baris_kanvas))
+    for baris_meteran in (panah, batang, batang, skala):
+        tampilan.baris_tengah(baris_meteran)
 
 
 def _cetak_faktor(data_level):
@@ -212,19 +204,20 @@ def _cari_misi_saran(nama_anak):
 def _tampilkan_ringkasan(nama_anak, misi_saran):
     data_level = datastore.baca_level(nama_anak)
     skor = max(0, min(100, data_level["skor"]))
-    _, label_kategori, pesan_kategori = kategori_skor(data_level["skor"])
+    _, label_kategori, pesan_kategori = kategori_skor(skor)
 
     _cetak_meteran(skor)
-    tampilan.baris_tengah(_tebal(f"{data_level['skor']}/100"))
+    tampilan.baris_tengah(_tebal(f"{skor}/100"))
     tampilan.baris_tengah(tampilan.warna(f"[ {label_kategori} ]", tampilan.WARNA_ORANYE, tebal=True))
-    tampilan.baris_tengah("Seimbang" + " " * 30 + "Sangat Tinggi")
+    tampilan.baris_tengah("Seimbang" + " " * 24 + "Sangat Tinggi")
     tampilan.baris_tengah(pesan_kategori)
     tampilan.pemisah()
 
     _cetak_faktor(data_level)
     tampilan.pemisah()
 
-    _cetak_tren(data_level["tren"])
+    # Titik terakhir tren = hari ini, jadi selalu sama dengan jarum meteran.
+    _cetak_tren(data_level["tren"][:-1] + [skor] if data_level["tren"] else [])
     tampilan.pemisah()
 
     bonus_terpakai = datastore.bonus_hari_ini(nama_anak)
