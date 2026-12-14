@@ -53,6 +53,33 @@ def format_jam(teks):
     return f"{int(cocok.group(1)):02d}:{cocok.group(2)}"
 
 
+def pesan_format_jam(teks):
+    """
+    Penjelasan kenapa jam yang diketik salah, supaya pengguna langsung tahu
+    bagian mana yang harus diperbaiki. Return None bila jamnya valid.
+    """
+    teks = teks.strip()
+    if format_jam(teks) is not None:
+        return None
+    if not teks:
+        return "Jam tidak boleh kosong. Isi dengan format HH:MM, contoh 07:30."
+    if ":" not in teks:
+        return "Pisahkan jam dan menit dengan titik dua (:), contoh 07:30."
+
+    bagian = teks.split(":")
+    if len(bagian) != 2 or not bagian[0].isdigit() or not bagian[1].isdigit():
+        return "Hanya angka dan satu titik dua (:) yang boleh dipakai, contoh 07:30."
+
+    jam, menit = bagian
+    if int(jam) > 23:
+        return f"Jam '{jam}' tidak valid. Jam harus antara 00 dan 23."
+    if len(menit) != 2:
+        return "Menit harus 2 digit (00-59), contoh 07:05."
+    if int(menit) > 59:
+        return f"Menit '{menit}' tidak valid. Menit harus antara 00 dan 59."
+    return "Format jam salah. Gunakan HH:MM 24 jam, contoh 07:30."
+
+
 def menit_dari_jam(teks):
     jam = format_jam(teks)
     return None if jam is None else int(jam[:2]) * 60 + int(jam[3:])
@@ -73,11 +100,14 @@ def minta_jam(label, saat_ini=None, tidak_sama=None):
         else:
             jam = format_jam(teks)
             if jam is None:
-                print("Format salah. Gunakan HH:MM 24 jam, contoh 07:30.\n")
+                # Beritahu langsung apa yang salah, lalu ulangi pertanyaan
+                print(f"\n  (!) {pesan_format_jam(teks)}")
+                print("      Silakan coba lagi.\n")
                 continue
 
         if tidak_sama and jam == tidak_sama:
-            print("Jam selesai tidak boleh sama dengan jam mulai.\n")
+            print("\n  (!) Jam selesai tidak boleh sama dengan jam mulai.")
+            print("      Silakan coba lagi.\n")
             continue
         return jam
 
@@ -177,6 +207,27 @@ def ambil_aturan(id_anak, jenis):
                 "hari": hari_ke_teks(parse_hari(k[4])),
                 "pengecualian": k[5] or "-",
             }
+    return None
+
+
+def cari_bentrok(id_anak, jenis, mulai, selesai, hari_terpilih):
+    """
+    Cari aturan lain milik anak (selain 'jenis' ini dan selain Batas) yang jamnya
+    persis sama (mulai & selesai) DAN harinya beririsan. Jam yang sama boleh
+    dipakai asal harinya berbeda. Return (jenis_lain, teks_hari_irisan, teks_hari_lain)
+    atau None bila tidak ada yang bentrok.
+    """
+    for lain in JENIS_ATURAN:
+        if lain.lower() == jenis.lower():
+            continue
+        aturan = ambil_aturan(id_anak, lain)
+        if not aturan:
+            continue
+        if format_jam(aturan["mulai"]) != mulai or format_jam(aturan["selesai"]) != selesai:
+            continue
+        irisan = hari_terpilih & parse_hari(aturan["hari"])
+        if irisan:
+            return lain, hari_ke_teks(irisan), aturan["hari"]
     return None
 
 
@@ -350,10 +401,31 @@ def edit_aturan(id_keluarga, anak, jenis):
     bawah()
     print()
 
+    awal_mulai = lama["mulai"] if lama else None
+    awal_selesai = lama["selesai"] if lama else None
+    awal_hari = parse_hari(lama["hari"]) if lama else set(range(7))
+
     try:
-        mulai = minta_jam("mulai", lama["mulai"] if lama else None)
-        selesai = minta_jam("selesai", lama["selesai"] if lama else None, tidak_sama=mulai)
-        hari = hari_ke_teks(pilih_hari(parse_hari(lama["hari"]) if lama else set(range(7))))
+        while True:
+            mulai = minta_jam("mulai", awal_mulai)
+            selesai = minta_jam("selesai", awal_selesai, tidak_sama=mulai)
+            hari_set = pilih_hari(awal_hari)
+
+            bentrok = cari_bentrok(anak["id"], jenis, mulai, selesai, hari_set)
+            if bentrok is None:
+                break
+
+            # Jam sama dengan aturan lain di hari yang sama: beri tahu, isi ulang
+            lain, hari_irisan, hari_lain = bentrok
+            clear_terminal()
+            judul(f"Aturan {jenis}", f"{anak['nama']} ({anak['usia']} th)")
+            print(f"\n  (!) Jam {mulai}-{selesai} sama dengan aturan {lain} "
+                  f"pada hari: {hari_irisan}.")
+            print(f"      Aturan {lain} berlaku: {hari_lain}.")
+            print("      Ubah jamnya, atau pilih hari yang berbeda.\n")
+            awal_mulai, awal_selesai, awal_hari = mulai, selesai, hari_set
+
+        hari = hari_ke_teks(hari_set)
         clear_terminal()
         judul(f"Aturan {jenis}", f"{anak['nama']} ({anak['usia']} th)")
         print()

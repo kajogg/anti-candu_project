@@ -26,6 +26,13 @@ def _tombol(kunci, label, kode_warna=t.WARNA_BIRU):
     t.baris("  " + t.warna(f"[{kunci}]  {label}", kode_warna, tebal=True))
 
 
+def _validasi(judul, petunjuk):
+    """Tampilkan pesan validasi dua baris, lalu tunggu Enter."""
+    t.pesan(judul)
+    print("  " + petunjuk)
+    t.jeda()
+
+
 def tampil_menu(nama):
     while True:
         t.kepala_halaman("Aktivitas", nama, "Aktivitas")
@@ -168,9 +175,9 @@ def _grid_jenis(terpilih):
 
 def catat(nama):
     """Satu layar: pilih jenis, atur durasi, lihat bonus, simpan."""
-    jenis, durasi, catatan = ds.JENIS[0], 20, ""
+    jenis, durasi, catatan = None, 20, ""  # kategori wajib dipilih pengguna
     while True:
-        bonus = ds.hitung_bonus(nama, jenis, durasi)
+        bonus = ds.hitung_bonus(nama, jenis, durasi) if jenis else 0
         t.kepala_halaman("← Catat Aktivitas", nama, "Aktivitas")
         t.baris("  " + t.warna("Apa yang kamu lakukan?", t.GAYA_TEBAL))
         _grid_jenis(jenis)
@@ -187,23 +194,47 @@ def catat(nama):
         t.baris("  Catatan: " + (catatan[:42] or "-"))
         t.baris()
         _tombol("s", "Simpan Aktivitas", t.WARNA_ORANYE)
-        t.baris(f"  1-{len(ds.JENIS)} jenis · +/- atau 10-180 durasi · c catatan · 0 batal")
+        t.baris(f"  1-{len(ds.JENIS)} jenis · +/- atau d durasi · c catatan · 0 batal")
         t.bawah()
 
         jawab = t.tanya("\nPilih: ").lower()
+        if jawab == "0":  # batal, kembali ke menu Aktivitas
+            return
         if jawab == "s":
-            if _simpan(nama, jenis, durasi, bonus, catatan):
+            if jenis is None:
+                _validasi("Aktivitas gagal disimpan: kategori wajib dipilih!",
+                          f"Ketik angka 1-{len(ds.JENIS)} untuk memilih kategori.")
+            elif _simpan(nama, jenis, durasi, bonus, catatan):
                 return
         elif jawab == "c":
             catatan = ds.bersihkan(t.tanya("Catatan: "))
+        elif jawab == "d":
+            isi = t.tanya(f"Durasi ({DURASI_MIN}-{DURASI_MAX} menit): ")
+            if isi.isdigit() and DURASI_MIN <= int(isi) <= DURASI_MAX:
+                durasi = int(isi)
+            else:
+                _validasi("Durasi tidak valid!",
+                          f"Isi angka {DURASI_MIN}-{DURASI_MAX} menit.")
         elif jawab == "+":
-            durasi = min(DURASI_MAX, durasi + LANGKAH)
+            if durasi >= DURASI_MAX:
+                _validasi(f"Durasi sudah maksimal ({DURASI_MAX} menit)!",
+                          "Durasi tidak bisa ditambah lagi.")
+            else:
+                durasi = min(DURASI_MAX, durasi + LANGKAH)
         elif jawab == "-":
-            durasi = max(DURASI_MIN, durasi - LANGKAH)
+            if durasi <= DURASI_MIN:
+                _validasi(f"Durasi minimal {DURASI_MIN} menit!",
+                          "Durasi tidak bisa dikurangi lagi.")
+            else:
+                durasi = max(DURASI_MIN, durasi - LANGKAH)
         elif jawab.isdigit() and 1 <= int(jawab) <= len(ds.JENIS):
             jenis = ds.JENIS[int(jawab) - 1]
         elif jawab.isdigit() and 10 <= int(jawab) <= DURASI_MAX:
-            durasi = int(jawab)
+            durasi = int(jawab)  # jalan pintas: ketik 10-180 langsung
+        else:  # Enter kosong atau perintah yang tidak dikenal
+            _validasi("Perintah tidak valid!",
+                      f"Pilih: 1-{len(ds.JENIS)} (kategori), s (simpan), d (durasi), "
+                      "+/-, c (catatan), 0 (batal).")
 
 
 def _simpan(nama, jenis, durasi, bonus, catatan):
