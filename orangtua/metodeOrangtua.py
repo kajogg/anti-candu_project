@@ -1,8 +1,9 @@
 """
 Beranda & alur orang tua.
 
-Membaca data/anak.txt (id|nama|usia|id_keluarga) dan
-data/penggunaan.txt (id_anak|tanggal|kategori|menit).
+Membaca data/anak.txt (id|nama|usia|id_keluarga),
+data/penggunaan.txt (id_anak|tanggal|kategori|menit) dan
+data/aktivitas.txt (tanggal|anak|jenis|durasi_menit|bonus_menit|catatan).
 Menu 2 (Anak)     -> orangtua.menu_anak
 Menu 3 (Laporan)  -> orangtua.laporan
 Menu 4 (Aturan)   -> orangtua.menu_aturan
@@ -25,7 +26,7 @@ from umum.login import cek_exit, clear_terminal, loading, login
 from umum.register import register, register_tersedia
 from umum.data_helper import baca_data, tanggal_hari_ini, ambil_keluarga
 from umum.tampilan import (
-    baris, atas, bawah, jeda, warna,
+    baris, atas, bawah, jeda, warna, pemisah,
     format_durasi, sapaan, progress_bar, grafik_mingguan,
     BIRU, ORANYE, HIJAU, UNGU,
 )
@@ -38,6 +39,10 @@ from orangtua.notifikasi import (
 )
 from orangtua.catatan_perubahan import tampilkan_catatan
 from orangtua.laporan import tampilkan_laporan
+from orangtua.aktivitas_offline import (
+    muat_offline, ringkasan_anak, teks_rincian_anak,
+    teks_aktivitas_terbaru, TARGET_OFFLINE_MENIT,
+)
 
 # Kunci langsung saat modul ini dimuat, sehingga semua function di bawah
 # (dan semua menu yang dipanggil darinya) sudah aman dari Ctrl+C.
@@ -46,6 +51,11 @@ kunci_ctrl_c()
 
 HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 MERAH = "\033[38;5;196m"
+
+# Batas panjang teks penjelasan agar tidak melebihi lebar kotak.
+LEBAR_TEKS = 48
+# Jumlah aktivitas terbaru yang ditampilkan di kotak ringkasan offline.
+MAKS_TERBARU = 3
 
 
 # ---------- Data penggunaan & batas ----------
@@ -130,6 +140,53 @@ def muat_anak(id_keluarga):
     return daftar
 
 
+# ---------- Aktivitas offline (tampilan) ----------
+
+def _potong(teks, maks=LEBAR_TEKS):
+    """Potong teks panjang dengan '...' agar kotak tidak melebar."""
+    return teks if len(teks) <= maks else teks[:maks - 3] + "..."
+
+
+def _data_offline(id_keluarga):
+    """
+    Muat data aktivitas offline. Jika file bermasalah, beranda tetap tampil
+    (dianggap belum ada aktivitas) dan tidak sampai error.
+    """
+    try:
+        return muat_offline(id_keluarga)
+    except Exception:
+        return {"per_anak": {}, "total": 0, "bonus": 0, "jumlah": 0, "terbaru": []}
+
+
+def _kotak_offline(offline):
+    """Kotak ringkasan 'Aktivitas Offline (24 Jam)' untuk seluruh anak."""
+    atas()
+    baris("  " + warna("Aktivitas Offline (24 Jam)", HIJAU, tebal=True))
+
+    if not offline["jumlah"]:
+        baris()
+        baris("  Belum ada aktivitas offline dalam 24 jam terakhir.")
+        baris()
+        bawah()
+        return
+
+    baris()
+    baris(f"  Total offline : {format_durasi(offline['total'])}")
+    baris(f"  Aktivitas     : {offline['jumlah']}")
+    if offline["bonus"]:
+        baris(f"  Bonus waktu   : +{format_durasi(offline['bonus'])}")
+    baris()
+    pemisah()
+    baris("  Terbaru:")
+    for x in offline["terbaru"][:MAKS_TERBARU]:
+        baris("   - " + _potong(teks_aktivitas_terbaru(x), LEBAR_TEKS))
+    sisa = offline["jumlah"] - MAKS_TERBARU
+    if sisa > 0:
+        baris(f"   ... dan {sisa} aktivitas lain")
+    baris()
+    bawah()
+
+
 # ---------- Beranda ----------
 
 def tampilkan_beranda(id_keluarga, nama_keluarga):
@@ -149,6 +206,8 @@ def tampilkan_beranda(id_keluarga, nama_keluarga):
         baris()
         bawah()
         return
+
+    offline = _data_offline(id_keluarga)
 
     total_pakai = sum(a["pakai"] for a in anak_list)
     total_batas = sum(a["batas"] for a in anak_list)
@@ -173,14 +232,32 @@ def tampilkan_beranda(id_keluarga, nama_keluarga):
     baris()
     bawah()
 
-    # Satu kotak per anak
+    # Satu kotak per anak: bar penggunaan layar + bar aktivitas offline
     for a in anak_list:
         persen_anak = round(a["pakai"] / a["batas"] * 100) if a["batas"] else 0
+
+        info = offline["per_anak"].get(a["id"]) or {
+            "daftar": [], **ringkasan_anak([]),
+        }
+
         atas()
         baris(f"  ({a['nama'][0].upper()}) {a['nama']}  -  {a['usia']} th")
+        baris()
+        baris("      " + warna("Penggunaan layar", BIRU, tebal=True))
         baris(f"      {format_durasi(a['pakai'])} / {format_durasi(a['batas'])}")
         baris(f"      [{progress_bar(persen_anak, 20)}] {persen_anak}%")
+        baris()
+        baris("      " + warna("Aktivitas offline (24 jam)", HIJAU, tebal=True))
+        baris(
+            f"      {format_durasi(info['total'])} / "
+            f"{format_durasi(TARGET_OFFLINE_MENIT)}"
+        )
+        baris(f"      [{progress_bar(info['persen'], 20)}] {info['persen']}%")
+        baris("      " + _potong(teks_rincian_anak(info, maks=2)))
         bawah()
+
+    # Kotak ringkasan aktivitas offline seluruh anak (sebelum menu)
+    _kotak_offline(offline)
 
 
 # ---------- Menu ----------
