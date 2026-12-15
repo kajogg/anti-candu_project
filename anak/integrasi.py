@@ -1,7 +1,3 @@
-"""Penghubung Mode Anak dengan bagian lain proyek (orang tua & notifikasi).
-
-Semua fungsi aman dipakai walau modul lain belum ada: kalau gagal, diam saja.
-"""
 import os
 
 from anak import datastore as ds

@@ -1,2 +1,4 @@
 A001|Tidur|00:00|10:00|Setiap hari|-
 A001|Tenang|02:00|03:00|Setiap hari|-
+A001|Sekolah|10:00|13:00|Sen,Sel,Rab,Kam,Jum|Gaboleh main
+A001|Belajar|06:00|04:00|Sel,Rab,Kam,Jum,Sab,Min|-

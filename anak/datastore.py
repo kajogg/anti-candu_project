@@ -1,17 +1,3 @@
-"""Baca/tulis data Mode Anak di folder data/ (format sama dengan file lain: pemisah '|').
-nama file: anak/datastore.py
-  data/misi.txt       id|anak|nama|kategori|target|satuan|xp|bonus_menit|status|progres|tanggal_selesai|bukti
-  data/aktivitas.txt  tanggal|anak|jenis|durasi_menit|bonus_menit|catatan
-  data/level.txt      anak|xp|skor_layar|f_durasi|f_malam|f_jeda|f_offline|tren_7_hari|lencana
-
-Dibaca saja, formatnya mengikuti Mode Orang Tua:
-  data/anak.txt        id|nama|usia|id_keluarga
-  data/aturan.txt      id_anak|jenis_aturan|jam_mulai|jam_selesai|hari|pengecualian
-  data/penggunaan.txt  id_anak|tanggal|kategori|menit[|jam_mulai]
-
-Pada data contoh, tanggal boleh ditulis HARI_INI / H-1 / H-2 ... agar selalu terlihat baru;
-setelah file ditulis ulang otomatis menjadi tanggal asli (YYYY-MM-DD).
-"""
 import datetime
 import os
 
@@ -27,7 +13,7 @@ FILE_PENGGUNAAN = os.path.join(DATA_DIR, "penggunaan.txt")
 FILE_PENGINGAT = os.path.join(DATA_DIR, "pengingat.txt")
 
 PEMISAH = "|"
-BONUS_MAKS = 30  # maksimal bonus menit layar per hari (sesuai README tim)
+BONUS_MAKS = 30  # maksimal bonus menit layar per hari 
 HARI_SINGKAT = ["sen", "sel", "rab", "kam", "jum", "sab", "min"]
 
 # Tarif bonus aktivitas (sesuai README tim): bonus = durasi x tarif

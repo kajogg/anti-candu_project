@@ -1,8 +1,3 @@
-"""
-Beranda (versi lama, membaca file langsung).
-
-Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
-"""
 import os
 from datetime import datetime
 

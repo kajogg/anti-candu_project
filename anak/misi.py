@@ -1,4 +1,3 @@
-"""Menu Misi: daftar, detail, timer aktivitas, bukti teks, layar 'Misi selesai!'."""
 import datetime
 
 from anak import datastore
@@ -294,12 +293,7 @@ def _kirim_bukti(nama_anak, misi):
 # ---------- Misi selesai ----------
 def tampilkan_misi_selesai(misi, hasil_xp, bonus_didapat, lencana_baru, nama_anak):
     tampilan.clear_terminal()
-    tampilan.konfeti(4)
     tampilan.atas()
-    for baris_seni in ["  *  .  o ", "   \\ | /  ", "    /\\  . ", "   /::\\   ",
-                       "  /::'    ", " /'       "]:
-        tampilan.baris_tengah(tampilan.warna(baris_seni, tampilan.WARNA_ORANYE))
-    tampilan.baris()
     tampilan.baris_tengah(tampilan.warna("Misi selesai!", tampilan.WARNA_HIJAU, tebal=True))
     tampilan.baris_tengah(misi["nama"])
     tampilan.pemisah()

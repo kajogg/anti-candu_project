@@ -1,4 +1,3 @@
-"""Beranda / Hari Ini untuk Mode Anak."""
 from anak import datastore as ds
 from anak import level
 from umum import tampilan as t
@@ -58,9 +57,9 @@ def tampilkan(nama):
         t.baris("  " + t.warna("Semua misi sudah selesai. Hebat!", t.WARNA_HIJAU))
 
     _bagian("Pintasan aktivitas")
-    t.baris("  [4] Misi       - lihat dan kerjakan misi")
-    t.baris("  [5] Aktivitas  - catat kegiatan offline")
-    t.baris("  [3] Notifikasi - lihat pesan untukmu")
+    t.baris("  [3] Misi       - lihat dan kerjakan misi")
+    t.baris("  [4] Aktivitas  - catat kegiatan offline")
+    t.baris("  [N] Notifikasi - lihat pesan untukmu")
 
     _bagian("Poin dan level")
     t.baris("  " + t.warna(f"Level {nomor} - {judul_level}", t.WARNA_UNGU, tebal=True))

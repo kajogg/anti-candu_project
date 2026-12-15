@@ -1,4 +1,3 @@
-"""Menu Aktivitas: timer misi aktif, catat kegiatan lain, bonus layar, riwayat."""
 import datetime
 import msvcrt
 import time

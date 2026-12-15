@@ -1,4 +1,3 @@
-"""Notifikasi khusus anak dan pengaturan toggle pengingat."""
 import os
 from datetime import datetime
 

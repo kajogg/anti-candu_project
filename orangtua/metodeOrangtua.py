@@ -1,21 +1,3 @@
-"""
-Beranda & alur orang tua.
-
-Membaca data/anak.txt (id|nama|usia|id_keluarga) dan
-data/penggunaan.txt (id_anak|tanggal|kategori|menit).
-Menu 2 (Anak)     -> orangtua.menu_anak
-Menu 3 (Laporan)  -> orangtua.laporan
-Menu 4 (Aturan)   -> orangtua.menu_aturan
-Menu 5 (Profil)   -> orangtua.menu_profil
-Menu N (Notifikasi)         -> orangtua.notifikasi
-Menu C (Catatan Perubahan)  -> orangtua.catatan_perubahan
-
-Alur masuk: jika data/keluarga.txt masih kosong, langsung register lalu login;
-jika sudah ada akun, langsung login (tanpa pertanyaan y/n).
-
-Ctrl+C / Ctrl+Break / Ctrl+Z dikunci selama alur orang tua berjalan
-(lihat umum.kunci_ctrl_c).
-"""
 from datetime import datetime, timedelta
 
 # Sesuaikan nama modul ini dengan lokasi file kunci Ctrl+C milikmu.

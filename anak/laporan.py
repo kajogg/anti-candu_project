@@ -1,4 +1,3 @@
-"""Laporan penggunaan layar anak: hari ini dan tujuh hari terakhir."""
 from anak import datastore
 from umum import tampilan
 

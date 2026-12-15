@@ -1,19 +1,3 @@
-"""
-Menu Profil orang tua.
-
-Isi:
-  1. Info orang tua      (data/keluarga.txt, PIN di-masking)
-  2. Privasi & riwayat   (data/log_perubahan.txt, data/notifikasi.txt)
-  3. Ubah PIN
-  4. Mode Orang Tua & keluar
-
-Diimpor oleh orangtua/metodeOrangtua.py:
-    mulai_sesi(id_keluarga)                  -> dipanggil sekali setelah login
-    menu_profil(id_keluarga, nama_keluarga)  -> mengembalikan "logout" bila sesi
-                                                diakhiri, selain itu None
-
-Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
-"""
 from datetime import datetime
 
 from umum.kunci import kunci_ctrl_c
