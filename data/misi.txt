@@ -17,6 +17,6 @@
 16|Idan|Baca buku 15 menit|Baca|15|menit|30|10|selesai|15|2026-12-15|BACA BUKU
 17|Idan|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
 18|Idan|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
-19|3|Baca buku 15 menit|Baca|15|menit|30|10|baru|0|-|-
-20|3|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
-21|3|Bantu orang tua 10 menit|Rumah|10|menit|20|0|berjalan|20|-|-
+19|Liandra|Baca buku 15 menit|Baca|15|menit|30|10|berjalan|0|-|-
+20|Liandra|Main di luar 20 menit|Olahraga|20|menit|30|10|baru|0|-|-
+21|Liandra|Bantu orang tua 10 menit|Rumah|10|menit|20|0|baru|0|-|-
