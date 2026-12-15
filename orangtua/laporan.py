@@ -625,6 +625,50 @@ def layar_7_hari(anak, semua_sesi):
 
     garis()
 
+def layar_cari_kegiatan(anak, semua_sesi):
+    """Mencari riwayat penggunaan berdasarkan kategori."""
+    clear_terminal()
+    judul(" Cari Kegiatan - " + anak["nama"])
+    garis()
+
+    kata_kunci = input(
+        ui.warna("Masukkan kategori yang dicari: ", ui.UNGU)
+    ).strip().lower()
+
+    if not kata_kunci:
+        baris(ui.warna("Kata kunci tidak boleh kosong!", ui.ORANYE))
+        input("\nTekan Enter untuk kembali...")
+        return
+
+    hasil = []
+
+    # Linear Search: memeriksa kategori setiap sesi penggunaan.
+    for sesi in semua_sesi:
+        if kata_kunci in sesi["kategori"].lower():
+            hasil.append(sesi)
+
+    clear_terminal()
+    judul(" Hasil Pencarian - " + anak["nama"])
+    garis()
+
+    if not hasil:
+        baris(ui.warna("  Kegiatan tidak ditemukan.", ui.ORANYE))
+    else:
+        baris(f"  Ditemukan {len(hasil)} catatan penggunaan:")
+        garis()
+
+        for i, sesi in enumerate(hasil, 1):
+            baris(f"  {i}. {sesi['kategori'].capitalize()}")
+            baris(f"     Tanggal : {sesi['tanggal']}")
+            baris(f"     Durasi  : {format_durasi(sesi['durasi'])}")
+
+            if sesi["mulai"] is not None:
+                baris(f"     Mulai   : {format_jam(sesi['mulai'])}")
+
+            garis()
+
+    input(ui.warna("\nTekan Enter untuk kembali...", ui.UNGU))
+
 # -------------- Layar Laporan ----------------
 
 def pilih_anak(anak_list):
@@ -696,9 +740,13 @@ def tampilkan_laporan(id_keluarga):
             layar_7_hari(anak, semua_sesi)
 
         if len(anak_list) > 1:
-            prompt = "\nPilih tab (1-2), 3 ganti anak, Enter kembali: "
+            prompt = (
+                "\nPilih tab (1-2), 3 ganti anak,  "
+                "4 cari kegiatan, Enter kembali: ")
         else:
-            prompt = "\nPilih tab (1-2), Enter untuk kembali: "
+            prompt = ("\nPilih tab (1-2), 4 cari kegiatan, "
+                      "Enter untuk kembali: ")
+
 
         pilihan = input(ui.warna(prompt, ui.UNGU)).strip()
 
@@ -710,6 +758,8 @@ def tampilkan_laporan(id_keluarga):
             aktif = "7 Hari"
         elif pilihan == "3" and len(anak_list) > 1:
             anak = pilih_anak(anak_list)
+        elif pilihan == "4":
+            layar_cari_kegiatan(anak, semua_sesi)
         else:
             print(ui.warna("Pilihan tidak valid!", ui.ORANYE, tebal=True))
             input(ui.warna("Tekan Enter untuk lanjut...", ui.UNGU))

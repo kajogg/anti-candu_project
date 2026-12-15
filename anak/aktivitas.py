@@ -66,7 +66,8 @@ def tampil_menu(nama):
         if not hari:
             t.baris("  Belum ada kegiatan.")
         t.pemisah()
-        t.baris("  [4]  Riwayat 7 hari      [0]  Kembali")
+        t.baris("  [4]  Riwayat 7 hari")
+        t.baris("  [5]  Cari kegiatan       [0]  Kembali")
         t.bawah()
 
         pilih = t.tanya("\nPilih: ")
@@ -82,6 +83,8 @@ def tampil_menu(nama):
             catat(nama)
         elif pilih == "4":
             riwayat(nama)
+        elif pilih == "5":
+            cari_aktivitas(nama)
         else:
             t.pesan("Pilihan tidak valid!")
             t.jeda()
@@ -272,3 +275,47 @@ def riwayat(nama):
         t.baris(f"  {hari:<9} {t.bar(total, 60, 30)} {total:>3} mnt")
     t.bawah()
     t.jeda()
+
+def cari_aktivitas(nama):
+    """Mencari kegiatan berdasarkan jenis atau isi catatan."""
+    semua = ds.baca_aktivitas(nama)
+
+    t.kepala_halaman("Cari Kegiatan", nama, "Aktivitas")
+    kata_kunci = t.tanya("Masukkan kegiatan yang dicari: ").strip().lower()
+
+    if not kata_kunci:
+        t.pesan("Kata kunci tidak boleh kosong!")
+        t.jeda()
+        return
+
+    hasil = []
+
+    # Linear Search: periksa setiap data aktivitas satu per satu.
+    for a in semua:
+        jenis = a["jenis"].lower()
+        catatan = a["catatan"].lower()
+        label = ds.LABEL_JENIS.get(a["jenis"], a["jenis"]).lower()
+
+        if (kata_kunci in jenis
+                or kata_kunci in catatan
+                or kata_kunci in label):
+            hasil.append(a)
+
+    t.kepala_halaman("Hasil Pencarian", nama, "Aktivitas")
+
+    if not hasil:
+        t.baris("  Kegiatan tidak ditemukan.")
+    else:
+        t.baris(f"  Ditemukan {len(hasil)} kegiatan:")
+        t.pemisah()
+
+        for i, a in enumerate(hasil, 1):
+            label = ds.LABEL_JENIS.get(a["jenis"], a["jenis"])
+
+            t.baris(f"  {i}. {label}")
+            t.baris(f"     Tanggal : {a['tanggal']}")
+            t.baris(f"     Durasi  : {a['durasi']} menit")
+            t.baris(f"     Catatan : {a['catatan']}")
+            t.pemisah()
+
+    t.jeda("Tekan Enter untuk kembali...") 
