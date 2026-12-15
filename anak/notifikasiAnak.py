@@ -11,7 +11,7 @@ FILE_NOTIF = os.path.join(BASE_DIR, "data", "notifikasi.txt")
 
 SIMBOL = {
     "peringatan": "(!)", "istirahat": "(~)", "tidur": "(Z)",
-    "batas": "(P)", "misi": "(*)", "misi6": "(*)", "aktivitas": "(+)",
+    "batas": "(P)", "misi": "(*)", "misi6": "(*)", "aktivitas": "(+)", "hukuman": "(X)",
 }
 
 

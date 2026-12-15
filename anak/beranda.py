@@ -2,6 +2,7 @@
 from anak import datastore as ds
 from anak import level
 from umum import tampilan as t
+from umum.hukuman import periksa_pelanggaran, info_hukuman
 
 
 def _status_waktu(pakai, batas):
@@ -21,6 +22,7 @@ def tampilkan(nama):
     ds.siapkan_anak(nama)
     batas = ds.batas_layar_harian(nama)
     pakai = ds.total_penggunaan(nama, ds.hari_ini().isoformat())
+    periksa_pelanggaran(ds.cari_id_anak(nama), nama, batas)
     sisa, persen = _status_waktu(pakai, batas)
     daftar_misi = ds.baca_misi(nama)
     misi_aktif = [m for m in daftar_misi if m["status"] != "selesai"]
@@ -42,6 +44,12 @@ def tampilkan(nama):
     t.baris(f"  Terpakai : {pakai} menit")
     t.baris(f"  Batas    : {batas} menit")
     t.baris(f"  Sisa     : {sisa} menit" if sisa else "  Sisa     : batas harian tercapai")
+
+    info_hukum = info_hukuman(ds.cari_id_anak(nama))
+    if info_hukum:
+        _bagian("Hukuman")
+        for teks in info_hukum:
+            t.baris("  " + t.warna(teks, t.WARNA_ORANYE))
 
     _bagian("Misi aktif")
     if misi_aktif:

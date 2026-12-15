@@ -32,7 +32,7 @@ Prinsip utamanya adalah **transparansi**: aplikasi hanya mencatat *nama aplikasi
 ## Cara menjalankan
 
 ```bash
-python sadarlayar.py
+python main.py
 ```
 
 Coba dulu dengan data contoh: pilih menu **3. Buat data demo**. Ini membuat dua anak (Aisyah dan Rafi) dengan riwayat 21 hari. PIN orang tua untuk data demo adalah `1234`.

@@ -8,6 +8,7 @@ from datetime import datetime
 
 from umum.kunci import kunci_ctrl_c
 from umum.login import clear_terminal
+from umum.hukuman import periksa_pelanggaran
 from umum.tampilan import (
     LEBAR, BIRU, ORANYE, HIJAU, UNGU,
     warna, panjang_tampil, garis, baris, judul, jeda,
@@ -88,6 +89,8 @@ def periksa_batas(id_keluarga):
         total = hitung_total(ambil_tanggal(baca_penggunaan(anak["id"]), hari_ini))
         batas = anak["batas"]
 
+        periksa_pelanggaran(anak["id"], anak["nama"], batas)
+
         if batas <= 0 or total * 100 < batas * 80:
             continue
 
@@ -119,6 +122,7 @@ WARNA_JENIS = {
     "(~)": HIJAU,       # istirahat
     "(Z)": UNGU,        # lewat jam tidur
     "(P)": BIRU,        # batas penuh
+    "(X)": ORANYE,      # hukuman
     "(i)": BIRU,
 }
 
@@ -135,6 +139,8 @@ def simbol_jenis(jenis):
         return "(Z)"
     elif jenis == "batas":
         return "(P)"
+    elif jenis == "hukuman":
+        return "(X)"
     else:
         return "(i)"
 

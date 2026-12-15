@@ -1,3 +1,12 @@
 1 | ortu | Raka sudah 92% dari batas harian | sudah | 2026-12-12 19:46 | peringatan
 2 | ortu | Fadli mencatat membaca buku 5 menit (+2 menit bonus) | sudah | 2026-12-13 06:38 | aktivitas
 3 | ortu | Fadli mencatat membaca buku 20 menit (+10 menit bonus) | sudah | 2026-12-13 06:43 | aktivitas
+4 | ortu | Idan sudah 83% dari batas harian | sudah | 2026-12-14 19:02 | peringatan
+5 | ortu | Idan menyelesaikan misi: Baca buku 15 menit (bukti: Membaca buku) | belum | 2026-12-15 13:20 | misi
+6 | anak | Raka, saatnya istirahat sebentar dari layar | belum | 2026-12-15 14:30 | istirahat
+7 | anak | Fadli, ada misi baru: Baca buku 15 menit | belum | 2026-12-15 14:35 | misi
+8 | anak | Idan, hebat! Kamu sudah menyelesaikan misi Baca buku 15 menit | sudah | 2026-12-15 14:20 | misi
+9 | anak | Fadli, jangan lupa tidur tepat waktu malam ini | belum | 2026-12-15 14:40 | tidur
+10 | ortu | Raka melanggar, batas besok -15 mnt | belum | 2026-12-15 17:25 | hukuman
+11 | anak | Raka, kamu melanggar. Batas besok -15 mnt | belum | 2026-12-15 17:25 | hukuman
+12 | ortu | Raka sudah mencapai batas harian | belum | 2026-12-15 17:25 | batas

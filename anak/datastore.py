@@ -15,6 +15,8 @@ setelah file ditulis ulang otomatis menjadi tanggal asli (YYYY-MM-DD).
 import datetime
 import os
 
+from umum.hukuman import kurangi_batas
+
 # Lokasi file: anti-candu_project/data/  (sama pola dengan umum/login.py)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
@@ -313,7 +315,7 @@ def batas_layar_harian(anak):
         total += selesai - mulai
         ada = True
 
-    return total if ada else _batas_bawaan()
+    return kurangi_batas(id_anak, total if ada else _batas_bawaan())
 
 
 def baca_penggunaan(anak, tanggal=None):

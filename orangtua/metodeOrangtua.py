@@ -38,6 +38,7 @@ from orangtua.notifikasi import (
 )
 from orangtua.catatan_perubahan import tampilkan_catatan
 from orangtua.laporan import tampilkan_laporan
+from umum.hukuman import kurangi_batas, info_hukuman
 
 # Kunci langsung saat modul ini dimuat, sehingga semua function di bawah
 # (dan semua menu yang dipanggil darinya) sudah aman dari Ctrl+C.
@@ -112,7 +113,7 @@ def batas_harian(id_anak):
         total += selesai - mulai
         ada = True
 
-    return total if ada else BATAS_DEFAULT
+    return kurangi_batas(id_anak, total if ada else BATAS_DEFAULT)
 
 
 def muat_anak(id_keluarga):
@@ -180,6 +181,8 @@ def tampilkan_beranda(id_keluarga, nama_keluarga):
         baris(f"  ({a['nama'][0].upper()}) {a['nama']}  -  {a['usia']} th")
         baris(f"      {format_durasi(a['pakai'])} / {format_durasi(a['batas'])}")
         baris(f"      [{progress_bar(persen_anak, 20)}] {persen_anak}%")
+        for teks in info_hukuman(a["id"]):
+            baris("      " + warna(teks, ORANYE))
         bawah()
 
 

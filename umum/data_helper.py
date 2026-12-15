@@ -26,6 +26,7 @@ SKEMA = {
     "notifikasi.txt":    ["id", "untuk", "pesan", "status_baca", "waktu"],
     "log_perubahan.txt": ["id", "kategori", "keterangan", "pelaku", "waktu"],
     "penggunaan.txt":    ["id_anak", "tanggal", "kategori", "menit"],
+    "hukuman.txt":       ["id_anak", "tanggal", "jenis", "alasan", "potongan_menit", "berlaku"],
 }
 
 # Aturan PIN (dipakai register.py dan menu_profil.py agar konsisten)

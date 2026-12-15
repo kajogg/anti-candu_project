@@ -11,6 +11,7 @@ from umum.login import clear_terminal
 from umum import tampilan as ui
 from umum.data_helper import baca_data
 from orangtua.menu_aturan import BATAS_DEFAULT
+from umum.hukuman import kurangi_batas
 
 # Kunci saat modul dimuat, sehingga semua function di file ini aman dari Ctrl+C.
 # Aman dipanggil berulang kali.
@@ -105,7 +106,7 @@ def ambil_batas(id_anak):
             total += selesai - mulai
             ada = True
 
-    return total if ada else BATAS_DEFAULT
+    return kurangi_batas(id_anak, total if ada else BATAS_DEFAULT)
 
 def baca_penggunaan(id_anak):
     # Mengambil semua sesi pemakaian milik satu anak
