@@ -1,8 +1,3 @@
-"""
-Menu Aturan orang tua.
-
-Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
-"""
 import re
 
 from umum.kunci import kunci_ctrl_c

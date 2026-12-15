@@ -1,4 +1,3 @@
-"""Menu utama Mode Anak: Beranda, Laporan, Notifikasi, Misi, Aktivitas, dan Level."""
 import os
 import sys
 

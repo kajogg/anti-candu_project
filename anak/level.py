@@ -1,4 +1,3 @@
-"""Menu Level: meteran waktu layar, faktor, tren, bonus waktu layar, level & lencana."""
 from anak import datastore
 from umum import tampilan
 

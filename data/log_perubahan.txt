@@ -14,9 +14,8 @@ L014|Aturan|Aturan Tidur Fadli (A001): 02:00-06:00, hari Setiap hari, pengecuali
 L015|Aturan|Aturan Tidur Fadli (A001): 00:00-10:00, hari Setiap hari, pengecualian -|ortu:K001|2026-12-13 07:32:04
 L016|Anak|Menambah profil anak A003 (Idan, 10 th)|ortu:K001|2026-12-13 07:42:17
 L017|Aturan|Aturan Tenang Fadli (A001): 02:00-03:00, hari Setiap hari, pengecualian -|ortu:K001|2026-12-13 07:47:22
-L018|Akun|Registrasi akun keluarga K001 (Zaidan)|ortu:K001|2026-12-14 17:52:14
-L019|Anak|Menambah profil anak A004 (Liandra, 9 th)|ortu:K001|2026-12-14 17:54:19
-L020|Akun|Registrasi akun keluarga K001 (Zaidan)|ortu:K001|2026-12-14 19:27:35
-L021|Akun|Registrasi akun keluarga K001 (Zaidan)|ortu:K001|2026-12-14 19:31:25
-L022|Anak|Menambah profil anak A005 (Ica, 12 th)|ortu:K001|2026-12-14 20:36:24
-L023|Anak|Menambah profil anak A005 (Zaidan, 20 th)|ortu:K001|2026-12-14 20:39:36
+L018|Akun|Registrasi akun keluarga K001 (Zaidan)|ortu:K001|2026-12-15 11:01:32
+L019|Anak|Menambah profil anak A004 (ica, 10 th)|ortu:K001|2026-12-15 11:02:56
+L020|Aturan|Aturan Sekolah Fadli (A001): 10:00-13:00, hari Sen,Sel,Rab,Kam,Jum, pengecualian Gaboleh main|ortu:K001|2026-12-15 11:06:56
+L021|Anak|Menambah profil anak A001 (Idan, 1000 th)|ortu:K001|2026-12-15 12:00:54
+L022|Aturan|Aturan Belajar Fadli (A001): 06:00-04:00, hari Sel,Rab,Kam,Jum,Sab,Min, pengecualian -|ortu:K001|2026-12-15 16:25:14

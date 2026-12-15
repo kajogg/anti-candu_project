@@ -1,11 +1,3 @@
-"""
-Menu Anak: daftar, tambah, detail, dan checklist kelengkapan profil.
-
-Dependensi: umum.data_helper, umum.tampilan, umum.login, umum.kunci.
-Modul ini TIDAK diimpor oleh umum/, jadi tidak ada circular import.
-
-Ctrl+C / Ctrl+Break / Ctrl+Z dikunci (lihat umum.kunci).
-"""
 from umum.kunci import kunci_ctrl_c
 from umum.data_helper import (
     baca_data, tambah_data, buat_id, catat_log,
@@ -164,6 +156,7 @@ def minta_usia():
     """Minta usia anak maksimal 13 tahun."""
 
     while True:
+        MAKS_USIA = 13
         usia = input("Usia anak (kosong = batal): ").strip()
         cek_exit(usia)
 

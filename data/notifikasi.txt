@@ -1,3 +1,10 @@
 1 | ortu | Raka sudah 92% dari batas harian | sudah | 2026-12-12 19:46 | peringatan
 2 | ortu | Fadli mencatat membaca buku 5 menit (+2 menit bonus) | sudah | 2026-12-13 06:38 | aktivitas
 3 | ortu | Fadli mencatat membaca buku 20 menit (+10 menit bonus) | sudah | 2026-12-13 06:43 | aktivitas
+4 | ortu | Fadli menyelesaikan misi: Baca buku 15 menit (bukti: sudah membaca) | sudah | 2026-12-14 22:08 | misi
+5 | ortu | Fadli menyelesaikan misi: Baca buku 15 menit (bukti: Sudah Membaca) | sudah | 2026-12-14 22:17 | misi
+6 | ortu | Fadli menyelesaikan misi: Baca buku 15 menit (bukti: 1) | sudah | 2026-12-14 22:29 | misi
+7 | ortu | Raka mencatat kegiatan kreatif 15 menit (+6 menit bonus) | sudah | 2026-12-15 11:16 | aktivitas
+8 | ortu | Idan menyelesaikan misi: Bantu orang tua 10 menit (bukti: baca buku) | sudah | 2026-12-15 13:31 | misi
+9 | ortu | Idan menyelesaikan misi: Baca buku 15 menit (bukti: BACA BUKU) | sudah | 2026-12-15 13:35 | misi
+10 | anak | Idan menyelesaikan misi: Baca buku 15 menit (bukti: BACA BUKU) | sudah | 2026-12-15 13:35 | misi

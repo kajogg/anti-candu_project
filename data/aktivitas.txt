@@ -7,3 +7,9 @@ H-2|Raka|Kreatif|25|10|Menggambar kucing
 H-3|Raka|Rumah|15|7|Menyapu teras
 H-5|Raka|Baca|20|10|Ensiklopedia hewan2026-12-13|Fadli|Baca|5|2|-
 2026-12-13|Fadli|Baca|20|10|-
+2026-12-14|Fadli|Baca|15|10|Misi: Baca buku 15 menit
+2026-12-14|Fadli|Baca|15|10|Misi: Baca buku 15 menit
+2026-12-14|Fadli|Baca|15|10|Misi: Baca buku 15 menit
+2026-12-15|Raka|Kreatif|15|6|Menggambar
+2026-12-15|Idan|Rumah|20|0|Misi: Bantu orang tua 10 menit
+2026-12-15|Idan|Baca|15|10|Misi: Baca buku 15 menit
